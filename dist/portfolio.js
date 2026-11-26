@@ -91,8 +91,244 @@
     sessionStorage.setItem("visited_session", "true");
   }
 
+  let isTransitioning = false;
+
+  // Smooth 1.45s continuous zoom-in / zoom-out transition matching reference video test.mov
+  async function transitionHeroToPortfolio(toWork) {
+    if (isTransitioning) return;
+    const currentScreen = document.documentElement.dataset.screen || "hero";
+    if (toWork && currentScreen === "portfolio") return;
+    if (!toWork && currentScreen === "hero") return;
+
+    // If intro skip button exists and is visible, dismiss intro cleanly
+    const skipBtn = document.querySelector(".intro-skip:not([hidden])");
+    if (skipBtn) skipBtn.click();
+
+    isTransitioning = true;
+    const html = document.documentElement;
+    const heroScreen = document.querySelector(".hero-screen");
+    const workScreen = document.querySelector(".work-screen");
+    const heroCopy = heroScreen?.querySelector(".hero-copy");
+    const heroBottom = heroScreen?.querySelector(".hero-bottom");
+    const galleryViewport = workScreen?.querySelector(".gallery-viewport");
+    const workHeading = workScreen?.querySelector(".work-heading");
+    const workToolbar = workScreen?.querySelector(".work-toolbar");
+    const galleryFooter = workScreen?.querySelector(".gallery-footer");
+
+    if (reducedMotion.matches) {
+      if (toWork) {
+        history.pushState(null, "", "#work");
+        html.dataset.screen = "portfolio";
+      } else {
+        history.pushState(null, "", "#top");
+        html.dataset.screen = "hero";
+      }
+      isTransitioning = false;
+      renderRoute();
+      return;
+    }
+
+    if (toWork) {
+      // 1. Entering Portfolio from Hero (1.45s continuous cinematic zoom)
+      html.classList.add("is-transitioning", "transition-hero-portfolio");
+      history.pushState(null, "", "#work");
+
+      // Update nav active indicator immediately
+      for (const link of navigation) {
+        if (link.dataset.go === "portfolio" || link.getAttribute("href") === "#work") {
+          link.setAttribute("aria-current", "page");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      }
+
+      // Update camera backdrop parameters
+      html.style.setProperty("--camera-scale", "1.08");
+      html.style.setProperty("--camera-blur", "16px");
+      html.style.setProperty("--camera-bright", "0.32");
+
+      // Animate Hero Copy out: translates upward and fades smoothly
+      const heroCopyAnim = heroCopy?.animate([
+        { transform: "translate3d(0, 0, 0)", opacity: 1 },
+        { transform: "translate3d(0, -60px, 0)", opacity: 0 }
+      ], {
+        duration: 850,
+        easing: "cubic-bezier(0.25, 1, 0.35, 1)",
+        fill: "forwards"
+      });
+
+      // Animate Hero Bottom out
+      const heroBottomAnim = heroBottom?.animate([
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
+        { opacity: 0, transform: "translate3d(0, 15px, 0)" }
+      ], {
+        duration: 450,
+        easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+        fill: "forwards"
+      });
+
+      // Animate Widescreen Curved Gallery Viewport in (1.45s cubic-bezier(0.16, 1, 0.3, 1))
+      // Scales up from depth (0.72) with progressive unblur to full widescreen CRT portal
+      const viewportAnim = galleryViewport?.animate([
+        { transform: "scale(0.72) translate3d(0, 55px, 0)", filter: "blur(12px) brightness(0.6)", opacity: 0 },
+        { transform: "scale(0.84) translate3d(0, 30px, 0)", filter: "blur(6px) brightness(0.85)", opacity: 0.7, offset: 0.35 },
+        { transform: "scale(1) translate3d(0, 0, 0)", filter: "blur(0px) brightness(1)", opacity: 1 }
+      ], {
+        duration: 1450,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards"
+      });
+
+      // Stagger in work heading and toolbar
+      const headingAnim = workHeading?.animate([
+        { transform: "translate3d(0, -25px, 0)", opacity: 0 },
+        { transform: "translate3d(0, 0, 0)", opacity: 1 }
+      ], {
+        duration: 900,
+        delay: 450,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards"
+      });
+
+      const toolbarAnim = workToolbar?.animate([
+        { transform: "translate3d(0, 18px, 0)", opacity: 0 },
+        { transform: "translate3d(0, 0, 0)", opacity: 1 }
+      ], {
+        duration: 850,
+        delay: 550,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards"
+      });
+
+      const footerAnim = galleryFooter?.animate([
+        { transform: "translate3d(0, 15px, 0)", opacity: 0 },
+        { transform: "translate3d(0, 0, 0)", opacity: 1 }
+      ], {
+        duration: 850,
+        delay: 550,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards"
+      });
+
+      await Promise.all([
+        viewportAnim?.finished.catch(() => {}),
+        heroCopyAnim?.finished.catch(() => {})
+      ]);
+
+      html.dataset.screen = "portfolio";
+      html.classList.remove("is-transitioning", "transition-hero-portfolio");
+
+      heroCopyAnim?.cancel();
+      heroBottomAnim?.cancel();
+      viewportAnim?.cancel();
+      headingAnim?.cancel();
+      toolbarAnim?.cancel();
+      footerAnim?.cancel();
+
+      isTransitioning = false;
+      renderRoute();
+      gallery.refresh({ reset: false });
+    } else {
+      // 2. Returning to Hero from Portfolio
+      html.classList.add("is-transitioning", "transition-portfolio-hero");
+      history.pushState(null, "", "#top");
+
+      for (const link of navigation) {
+        if (link.getAttribute("href") === "#top") {
+          link.setAttribute("aria-current", "page");
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      }
+
+      // Restore camera backdrop parameters
+      html.style.setProperty("--camera-scale", "1");
+      html.style.setProperty("--camera-blur", "0px");
+      html.style.setProperty("--camera-bright", "1");
+
+      const viewportAnim = galleryViewport?.animate([
+        { transform: "scale(1) translate3d(0, 0, 0)", filter: "blur(0px) brightness(1)", opacity: 1 },
+        { transform: "scale(0.72) translate3d(0, 45px, 0)", filter: "blur(10px) brightness(0.6)", opacity: 0 }
+      ], {
+        duration: 950,
+        easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+        fill: "forwards"
+      });
+
+      const headingAnim = workHeading?.animate([
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
+        { opacity: 0, transform: "translate3d(0, -15px, 0)" }
+      ], {
+        duration: 400,
+        easing: "ease",
+        fill: "forwards"
+      });
+
+      const toolbarAnim = workToolbar?.animate([
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
+        { opacity: 0, transform: "translate3d(0, 15px, 0)" }
+      ], {
+        duration: 400,
+        easing: "ease",
+        fill: "forwards"
+      });
+
+      const heroCopyAnim = heroCopy?.animate([
+        { transform: "translate3d(0, -40px, 0)", opacity: 0 },
+        { transform: "translate3d(0, 0, 0)", opacity: 1 }
+      ], {
+        duration: 900,
+        delay: 150,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards"
+      });
+
+      const heroBottomAnim = heroBottom?.animate([
+        { opacity: 0, transform: "translate3d(0, 15px, 0)" },
+        { opacity: 1, transform: "translate3d(0, 0, 0)" }
+      ], {
+        duration: 650,
+        delay: 350,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards"
+      });
+
+      await Promise.all([
+        viewportAnim?.finished.catch(() => {}),
+        heroCopyAnim?.finished.catch(() => {})
+      ]);
+
+      html.dataset.screen = "hero";
+      html.classList.remove("is-transitioning", "transition-portfolio-hero");
+
+      viewportAnim?.cancel();
+      headingAnim?.cancel();
+      toolbarAnim?.cancel();
+      heroCopyAnim?.cancel();
+      heroBottomAnim?.cancel();
+
+      isTransitioning = false;
+      renderRoute();
+    }
+  }
+  window.transitionHeroToPortfolio = transitionHeroToPortfolio;
+
   // Central Section Navigation Router
   function navigateSection(hash, moveFocus = false) {
+    const currentScreen = document.documentElement.dataset.screen || "hero";
+
+    // Smooth transition from hero to work
+    if (currentScreen === "hero" && (hash === "#work" || hash === "#portfolio")) {
+      transitionHeroToPortfolio(true);
+      return;
+    }
+
+    // Smooth transition from work to hero
+    if (currentScreen === "portfolio" && (hash === "#top" || hash === "" || hash === "#")) {
+      transitionHeroToPortfolio(false);
+      return;
+    }
+
     // If intro skip button exists and is visible, dismiss intro cleanly
     const skipBtn = document.querySelector(".intro-skip:not([hidden])");
     if (skipBtn) skipBtn.click();
@@ -274,7 +510,15 @@
   }
 
   window.addEventListener("hashchange", () => {
-    renderRoute();
+    const newHash = location.hash || "#top";
+    const currentScreen = document.documentElement.dataset.screen || "hero";
+    if (currentScreen === "hero" && (newHash === "#work" || newHash === "#portfolio")) {
+      transitionHeroToPortfolio(true);
+    } else if (currentScreen === "portfolio" && (newHash === "#top" || newHash === "" || newHash === "#")) {
+      transitionHeroToPortfolio(false);
+    } else {
+      renderRoute();
+    }
   });
 
   renderRoute();

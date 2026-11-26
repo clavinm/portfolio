@@ -21,7 +21,7 @@
   transform-origin: 58% 46%;
   transform: scale(calc(var(--camera-scale, 1) * var(--intro-camera, 1))) translate3d(var(--camera-x, 0px), var(--camera-y, 0px), 0);
   filter: brightness(calc(var(--camera-bright, 1) * (0.18 + var(--intro-color, 1) * 0.82))) saturate(calc(0.06 + var(--intro-color, 1) * 0.94)) blur(var(--camera-blur, 0px));
-  transition: transform 1.25s cubic-bezier(0.25, 1, 0.35, 1), filter 1.25s ease;
+  transition: transform 1.45s cubic-bezier(0.16, 1, 0.3, 1), filter 1.45s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform, filter;
 }
 
@@ -192,7 +192,7 @@ html[data-screen="contacts"] {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.65s cubic-bezier(0.25, 1, 0.35, 1), visibility 0.65s;
+  transition: opacity 0.5s cubic-bezier(0.25, 1, 0.35, 1), visibility 0.5s;
   overflow: hidden;
 }
 
@@ -204,6 +204,39 @@ html[data-screen="case"] .case-screen {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+}
+
+/* Hero <-> Portfolio Transition Coordination */
+html.transition-hero-portfolio .hero-screen {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  z-index: 2;
+}
+
+html.transition-hero-portfolio .work-screen {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  z-index: 3;
+}
+
+html.transition-portfolio-hero .hero-screen {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  z-index: 3;
+}
+
+html.transition-portfolio-hero .work-screen {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  z-index: 2;
+}
+
+html.is-transitioning * {
+  user-select: none;
 }
 
 
@@ -457,6 +490,8 @@ html[data-screen="case"] .case-screen {
   display: flex;
   align-items: center;
   justify-content: center;
+  transform-origin: center center;
+  will-change: transform, opacity, filter;
 }
 
 .gallery-surface {

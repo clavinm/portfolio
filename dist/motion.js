@@ -257,33 +257,35 @@ function createGalleryMotion({ list, projects, controls }) {
     items[index]?.querySelector(".project-button").focus({ preventScroll: true });
   });
 
-  // Global mouse wheel listener for momentum 3D strip scrolling
-  let heroWheelDelta = 0;
-  let heroWheelTimer = null;
+  // Global mouse wheel listener for momentum 3D strip scrolling & cinematic screen transitions
+  let lastHeroTransition = 0;
 
   window.addEventListener("wheel", (event) => {
     const screen = document.documentElement.dataset.screen;
     const heroScreen = document.querySelector(".hero-screen");
     const isIntro = heroScreen?.dataset.intro === "waiting" || heroScreen?.dataset.intro === "playing" || document.documentElement.dataset.intro;
 
+    if (document.documentElement.classList.contains("is-transitioning")) {
+      event.preventDefault();
+      return;
+    }
+
     if (screen === "hero") {
       // If intro is active, ignore wheel inputs
       if (isIntro) return;
 
-      // Require deliberate downward scroll
+      // Natural downward scroll on Hero triggers the smooth zoom-in transition into Work
       if (event.deltaY > 0) {
-        heroWheelDelta += event.deltaY;
-        clearTimeout(heroWheelTimer);
-        heroWheelTimer = setTimeout(() => { heroWheelDelta = 0; }, 350);
-
-        if (heroWheelDelta >= 120) {
-          heroWheelDelta = 0;
-          if (typeof window.navigateSection === "function") {
+        event.preventDefault();
+        const now = performance.now();
+        if (now - lastHeroTransition > 500) {
+          lastHeroTransition = now;
+          if (typeof window.transitionHeroToPortfolio === "function") {
+            window.transitionHeroToPortfolio(true);
+          } else if (typeof window.navigateSection === "function") {
             window.navigateSection("#work");
           }
         }
-      } else {
-        heroWheelDelta = 0;
       }
       return;
     }
@@ -297,23 +299,91 @@ function createGalleryMotion({ list, projects, controls }) {
 
     if (event.ctrlKey) return;
 
+    // Check if scrolling back up into hero:
+    // If target is at card 0 and user scrolls upward deliberately
+    if (event.deltaY < -20 && Math.abs(event.deltaY) > Math.abs(event.deltaX) * 1.5 && target <= 0.05 && Math.abs(velocity) < 0.25) {
+      const now = performance.now();
+      if (now - lastHeroTransition > 500) {
+        lastHeroTransition = now;
+        event.preventDefault();
+        if (typeof window.transitionHeroToPortfolio === "function") {
+          window.transitionHeroToPortfolio(false);
+          return;
+        } else if (typeof window.navigateSection === "function") {
+          window.navigateSection("#top");
+          return;
+        }
+      }
+    }
+
     // Use greater magnitude axis so both vertical wheel and horizontal swipe work seamlessly
     const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
     if (Math.abs(delta) < 2) return;
-
-    // Check if scrolling back up into hero
-    if (event.deltaY < -35 && Math.abs(event.deltaY) > Math.abs(event.deltaX) * 2 && target <= 0.05 && Math.abs(velocity) < 0.1) {
-      if (typeof window.navigateSection === "function") {
-        window.navigateSection("#top");
-        return;
-      }
-    }
 
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? window.innerHeight : 1;
     const factor = cardWidth * geometry.pitch / geometry.width;
     applyWheel(delta * unit / Math.max(1, factor * 0.9));
   }, { passive: false });
+
+  // Touch swipe support for smooth mobile gestures between Hero and Portfolio
+  let heroTouchStartY = 0;
+  let heroTouchStartX = 0;
+  let heroTouchStartTime = 0;
+
+  window.addEventListener("touchstart", (event) => {
+    if (event.touches.length !== 1) return;
+    heroTouchStartY = event.touches[0].clientY;
+    heroTouchStartX = event.touches[0].clientX;
+    heroTouchStartTime = performance.now();
+  }, { passive: true });
+
+  window.addEventListener("touchend", (event) => {
+    if (!heroTouchStartY || event.changedTouches.length !== 1) return;
+    const diffY = event.changedTouches[0].clientY - heroTouchStartY;
+    const diffX = event.changedTouches[0].clientX - heroTouchStartX;
+    const duration = performance.now() - heroTouchStartTime;
+    heroTouchStartY = 0;
+
+    if (duration > 650) return;
+    if (Math.abs(diffY) < 35 || Math.abs(diffY) < Math.abs(diffX) * 1.4) return;
+
+    const screen = document.documentElement.dataset.screen;
+    if (document.documentElement.classList.contains("is-transitioning")) return;
+
+    // Swipe up on hero -> smooth zoom into portfolio
+    if (screen === "hero" && diffY < -35) {
+      if (typeof window.transitionHeroToPortfolio === "function") {
+        window.transitionHeroToPortfolio(true);
+      }
+    }
+    // Swipe down on portfolio at card 0 -> smooth zoom back to hero
+    else if (screen === "portfolio" && diffY > 35 && target <= 0.05) {
+      if (typeof window.transitionHeroToPortfolio === "function") {
+        window.transitionHeroToPortfolio(false);
+      }
+    }
+  }, { passive: true });
+
+  // Keyboard navigation between Hero and Portfolio
+  window.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target?.closest("input, textarea, select, [contenteditable='true']")) return;
+    const screen = document.documentElement.dataset.screen;
+    if (document.documentElement.classList.contains("is-transitioning")) return;
+
+    if (screen === "hero" && ["ArrowDown", "PageDown", " "].includes(event.key)) {
+      event.preventDefault();
+      if (typeof window.transitionHeroToPortfolio === "function") {
+        window.transitionHeroToPortfolio(true);
+      }
+    } else if (screen === "portfolio" && ["ArrowUp", "PageUp", "Home"].includes(event.key) && target <= 0.05) {
+      event.preventDefault();
+      if (typeof window.transitionHeroToPortfolio === "function") {
+        window.transitionHeroToPortfolio(false);
+      }
+    }
+  });
 
   // Drag and touch gestures for smooth interactive swipe
   viewport.addEventListener("pointerdown", (event) => {
