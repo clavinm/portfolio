@@ -62,7 +62,7 @@ for (const button of layouts) {
     if (!reducedMotion.matches && list.dataset.layout === "grid") {
       projects.filter((project) => !project.hidden).forEach((project, index) => {
         project.animate([{ translate: "0 1.25rem", opacity: 0 }, { translate: "0 0", opacity: 1 }], {
-          duration: 450, delay: index * portfolioMotion.grid.entryStaggerMs, easing: "ease-out", fill: "backwards"
+          duration: portfolioMotion.grid.entryMs, delay: index * portfolioMotion.grid.entryStaggerMs, easing: "ease-out", fill: "backwards"
         });
       });
     }

@@ -39,6 +39,7 @@ function createGalleryMotion({ list, projects, controls }) {
   let settleTimer;
   let wheeling = false;
   let previousScroll;
+  let geometry = portfolioMotion.strip.wide;
 
   const clamp = (value, max) => Math.max(0, Math.min(value, max));
   const animated = () => list.dataset.animated === "true";
@@ -48,6 +49,8 @@ function createGalleryMotion({ list, projects, controls }) {
   const indexOf = (index) => wraps() ? ((index % items.length) + items.length) % items.length : clamp(index, lastIndex());
   const scrollPosition = () => clamp(window.scrollY - start, travel);
   const settings = portfolioMotion.strip;
+  viewport.style.setProperty("--grid-shade", String(portfolioMotion.grid.shade));
+  viewport.style.setProperty("--grid-hover-duration", `${-Math.log(.05) / portfolioMotion.grid.followRate}s`);
 
   function requestFrame() {
     if (!frame) frame = requestAnimationFrame(render);
@@ -59,7 +62,10 @@ function createGalleryMotion({ list, projects, controls }) {
     cardWidth = items[0]?.offsetWidth || 0;
     viewWidth = viewport.clientWidth;
     viewHeight = viewport.clientHeight;
-    viewport.style.setProperty("--focus-size", `${cardWidth}px`);
+    geometry = widePointer.matches ? settings.wide : settings.narrow;
+    viewport.style.setProperty("--card-ratio", String(geometry.width / geometry.height));
+    viewport.style.setProperty("--focus-size", `${cardWidth * geometry.focusWidth / geometry.width}px`);
+    viewport.style.setProperty("--focus-ratio", String(geometry.focusWidth / geometry.focusHeight));
     heroHeight = hero.offsetHeight;
   }
 
@@ -99,7 +105,7 @@ function createGalleryMotion({ list, projects, controls }) {
   }
 
   function drawStrip(movement = 0) {
-    const step = cardWidth * 1.01 + 14;
+    const step = cardWidth * geometry.pitch / geometry.width;
     const panels = [];
     const useSurface = surfaceReady && animated();
     items.forEach((item, index) => {
@@ -130,7 +136,7 @@ function createGalleryMotion({ list, projects, controls }) {
       item.style.setProperty("--panel-events", distance > 1.85 ? "none" : "auto");
     });
     if (useSurface) {
-      surface.draw(panels, viewWidth, viewHeight, cardWidth, movement);
+      surface.draw(panels, viewWidth, viewHeight, cardWidth, cardWidth * geometry.height / geometry.width, movement);
       focusFrame.style.setProperty("--focus-level", String(1 - Math.abs(position - Math.round(position)) * .7));
     }
     scene.style.setProperty("--scene-shift", `${Math.sin(position * Math.PI / Math.max(1, items.length)) * -16}px`);
@@ -294,7 +300,7 @@ function createGalleryMotion({ list, projects, controls }) {
     if (!animated() || lastIndex() === 0 || event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? window.innerHeight : 1;
-    applyWheel(event.deltaX * unit / Math.max(1, cardWidth));
+    applyWheel(event.deltaX * unit / Math.max(1, cardWidth * geometry.pitch / geometry.width));
   }, { passive: false });
 
   window.addEventListener("scroll", () => {

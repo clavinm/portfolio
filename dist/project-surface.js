@@ -93,7 +93,7 @@ function createProjectSurface(canvas, onStatus) {
   });
 
   return {
-    draw(panels, width, height, cardWidth, movement) {
+    draw(panels, width, height, cardWidth, cardHeight, movement) {
       if (!ready || !width || !height) return;
       const scale = Math.min(window.devicePixelRatio || 1, 2);
       if (pixelRatio !== scale || viewport.x !== width || viewport.y !== height) {
@@ -103,7 +103,7 @@ function createProjectSurface(canvas, onStatus) {
         renderer.setSize(width, height, false);
       }
 
-      size.set(cardWidth, cardWidth * .6);
+      size.set(cardWidth, cardHeight);
       bend.value = width <= 760 ? .24 : .58;
       speed.value = Math.tanh(movement);
       for (const mesh of meshes.values()) mesh.visible = false;
