@@ -11,7 +11,12 @@
   --plum: #1d6871;
   --gutter: clamp(1.125rem, 4.4vw, 4.5rem);
   --shell: 92rem;
-  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-technical: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --nav-height: 4.5rem;
+  --scene-dark: #091821;
+  --scene-rule: #9fc9cb52;
+  font-family: var(--font-body);
   font-synthesis: none;
   background: var(--paper);
   color: var(--ink);
@@ -37,7 +42,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   white-space: nowrap;
 }
 .skip-link { position: fixed; z-index: 5; left: var(--gutter); top: .75rem; padding: .75rem 1rem; background: var(--accent); }
-.masthead { min-height: 4.5rem; display: flex; align-items: center; justify-content: space-between; }
+.masthead { min-height: var(--nav-height); display: flex; align-items: center; justify-content: space-between; }
 .wordmark { font-size: 2.15rem; line-height: 1; font-weight: 700; letter-spacing: -.075em; padding: .4rem .18rem .5rem 0; }
 .mark-period, .hero-period { color: var(--accent); }
 nav { display: flex; gap: clamp(1rem, 3.4vw, 3rem); }
@@ -167,7 +172,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .project-list[data-layout="grid"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 470px) {
-  .masthead { min-height: 3.75rem; }
+  :root { --nav-height: 3.75rem; }
   nav a { font-size: .93rem; }
   .view-options button, .filters button, .gallery-nav button { min-height: 2.75rem; }
   .filters button { padding-inline: .45rem; font-size: .93rem; }
