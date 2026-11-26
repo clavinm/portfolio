@@ -171,11 +171,13 @@ function createIntroSurface(canvas, title, heroBounds) {
 }
 
 async function playHeroIntro() {
-  const hero = document.querySelector(".hero");
+  const hero = document.querySelector(".hero-screen, .hero");
+  if (!hero) return;
   const title = hero.querySelector("h1");
   const canvas = hero.querySelector(".intro-surface");
   const skip = hero.querySelector(".intro-skip");
-  const portrait = hero.querySelector(".portrait img");
+  const portrait = hero.querySelector(".portrait img") || document.querySelector(".backdrop-portrait img");
+  if (!title || !canvas || !portrait) return;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const atOpening = () => !location.hash || location.hash === "#top";
   if (reduced.matches || !atOpening() || window.scrollY > 8) return;

@@ -1,44 +1,53 @@
 (() => {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const portrait = document.querySelector(".about-portrait");
-  const figure = document.querySelector("[data-institution-count]");
-  const { sweepMs, counterMs } = portfolioMotion.about;
-  let animation = [];
-  let countFrame = 0;
+  const statCards = document.querySelectorAll("[data-odometer-box]");
+  const { counterMs } = portfolioMotion.about;
+  let activeFrame = 0;
 
-  const observer = new IntersectionObserver((entries) => {
-    for (const { isIntersecting, target } of entries) {
-      if (!isIntersecting) continue;
-      observer.unobserve(target);
-      if (motion.matches) continue;
+  function triggerOdometer() {
+    if (motion.matches) return;
+    cancelAnimationFrame(activeFrame);
 
-      if (target === portrait) {
-        const image = portrait.querySelector("img");
-        const field = portrait.querySelector("span");
-        const ease = "cubic-bezier(.65,0,.35,1)";
-        animation = [
-          image.animate([{ scale: 1 }, { scale: getComputedStyle(image).scale }], { duration: sweepMs, easing: ease }),
-          field.animate([{ clipPath: "inset(0 0 0 100%)" }, { clipPath: getComputedStyle(field).clipPath }],
-            { duration: sweepMs, easing: ease })
-        ];
-      } else {
-        const start = performance.now();
-        function roll(now) {
-          const elapsed = Math.min(1, (now - start) / counterMs);
-          figure.textContent = `${Math.round(60 * (1 - (1 - elapsed) ** 4))}+`;
-          if (elapsed < 1) countFrame = requestAnimationFrame(roll);
-        }
-        countFrame = requestAnimationFrame(roll);
+    const start = performance.now();
+    const targets = [];
+
+    statCards.forEach((card) => {
+      const odo = card.querySelector(".odometer");
+      const targetVal = parseInt(odo.dataset.target, 10) || 0;
+      const suffix = odo.dataset.suffix || "";
+      targets.push({ el: odo.querySelector(".odometer-val") || odo, target: targetVal, suffix });
+    });
+
+    function step(now) {
+      const progress = Math.min(1, (now - start) / counterMs);
+      // Power3.out quartic easing
+      const ease = 1 - (1 - progress) ** 4;
+
+      targets.forEach(({ el, target, suffix }) => {
+        const current = Math.round(target * ease);
+        el.textContent = `${current}${suffix}`;
+      });
+
+      if (progress < 1) {
+        activeFrame = requestAnimationFrame(step);
       }
     }
-  }, { threshold: .25 });
 
-  observer.observe(portrait);
-  observer.observe(figure);
+    activeFrame = requestAnimationFrame(step);
+  }
+
+  window.triggerOdometer = triggerOdometer;
+
   motion.addEventListener("change", () => {
-    if (!motion.matches) return;
-    animation.forEach((entry) => entry.cancel());
-    cancelAnimationFrame(countFrame);
-    figure.textContent = "60+";
+    if (motion.matches) {
+      cancelAnimationFrame(activeFrame);
+      statCards.forEach((card) => {
+        const odo = card.querySelector(".odometer");
+        const targetVal = odo.dataset.target || "";
+        const suffix = odo.dataset.suffix || "";
+        const valEl = odo.querySelector(".odometer-val") || odo;
+        valEl.textContent = `${targetVal}${suffix}`;
+      });
+    }
   });
 })();

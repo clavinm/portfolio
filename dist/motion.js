@@ -1,11 +1,9 @@
 function createGalleryMotion({ list, projects, controls }) {
-  const work = list.closest(".work");
+  const work = list.closest(".work-screen") || list.closest(".work");
   const viewport = list.parentElement;
   const canvas = viewport.querySelector(".gallery-surface");
   const focusFrame = viewport.querySelector(".gallery-focus");
   const stage = work.querySelector(".work-stage");
-  const scene = work.querySelector(".gallery-scene");
-  const hero = document.querySelector(".hero");
   const caption = work.querySelector(".gallery-caption");
   const captionTitle = caption.querySelector("strong");
   const captionType = caption.querySelector("span");
@@ -25,30 +23,24 @@ function createGalleryMotion({ list, projects, controls }) {
   let selection = -1;
   let previewed;
   let captionAnimation;
-  let start = 0;
-  let travel = 0;
   let cardWidth = 0;
   let viewWidth = 0;
   let viewHeight = 0;
-  let heroHeight = 0;
-  let lastHeroProgress = -1;
   let gesture;
   let suppressClick = false;
   let surface;
   let surfaceReady = false;
   let settleTimer;
   let wheeling = false;
-  let previousScroll;
   let geometry = portfolioMotion.strip.wide;
 
   const clamp = (value, max) => Math.max(0, Math.min(value, max));
   const animated = () => list.dataset.animated === "true";
-  const pinned = () => work.dataset.pinned === "true";
   const lastIndex = () => Math.max(0, items.length - 1);
   const wraps = () => items.length >= 3;
-  const indexOf = (index) => wraps() ? ((index % items.length) + items.length) % items.length : clamp(index, lastIndex());
-  const scrollPosition = () => clamp(window.scrollY - start, travel);
+  const indexOf = (index) => wraps() ? ((Math.round(index) % items.length) + items.length) % items.length : clamp(Math.round(index), lastIndex());
   const settings = portfolioMotion.strip;
+
   viewport.style.setProperty("--grid-shade", String(portfolioMotion.grid.shade));
   viewport.style.setProperty("--grid-hover-duration", `${-Math.log(.05) / portfolioMotion.grid.followRate}s`);
 
@@ -57,8 +49,6 @@ function createGalleryMotion({ list, projects, controls }) {
   }
 
   function measure() {
-    start = work.getBoundingClientRect().top + window.scrollY;
-    travel = Math.max(0, work.offsetHeight - stage.offsetHeight);
     cardWidth = items[0]?.offsetWidth || 0;
     viewWidth = viewport.clientWidth;
     viewHeight = viewport.clientHeight;
@@ -66,7 +56,6 @@ function createGalleryMotion({ list, projects, controls }) {
     viewport.style.setProperty("--card-ratio", String(geometry.width / geometry.height));
     viewport.style.setProperty("--focus-size", `${cardWidth * geometry.focusWidth / geometry.width}px`);
     viewport.style.setProperty("--focus-ratio", String(geometry.focusWidth / geometry.focusHeight));
-    heroHeight = hero.offsetHeight;
   }
 
   function showSelection(index) {
@@ -74,15 +63,19 @@ function createGalleryMotion({ list, projects, controls }) {
     selection = index;
     const selected = items[index];
     if (!selected) return;
-    captionTitle.textContent = selected.querySelector(".project-caption strong").textContent;
-    captionType.textContent = selected.querySelector(".project-caption small").textContent;
+    const capTitle = selected.querySelector(".project-caption strong")?.textContent || "";
+    const capSub = selected.querySelector(".project-caption small")?.textContent || "";
+    captionTitle.textContent = capTitle;
+    captionType.textContent = capSub;
     indexLabel.textContent = `${index + 1} / ${items.length}`;
     previous.disabled = !wraps() && index === 0;
     next.disabled = !wraps() && index === lastIndex();
     captionAnimation?.cancel();
     if (!reduceMotion.matches) {
-      captionAnimation = caption.animate([{ opacity: .42, translate: "0 .4rem" }, { opacity: 1, translate: "0 0" }],
-        { duration: settings.captionInMs, easing: "linear" });
+      captionAnimation = caption.animate(
+        [{ opacity: .42, translate: "0 .4rem" }, { opacity: 1, translate: "0 0" }],
+        { duration: settings.captionInMs, easing: "cubic-bezier(.16, 1, .3, 1)" }
+      );
     }
   }
 
@@ -97,23 +90,18 @@ function createGalleryMotion({ list, projects, controls }) {
     previewed = active;
   }
 
-  function updateNativeControls() {
-    const max = list.scrollWidth - list.clientWidth;
-    controls.hidden = list.dataset.layout !== "strip" || max < 2;
-    previous.disabled = list.scrollLeft < 2;
-    next.disabled = list.scrollLeft > max - 2;
-  }
-
   function drawStrip(movement = 0) {
     const step = cardWidth * geometry.pitch / geometry.width;
     const panels = [];
     const useSurface = surfaceReady && animated();
+
     items.forEach((item, index) => {
       let offset = index - position;
       if (wraps()) offset -= Math.round(offset / items.length) * items.length;
       const distance = Math.abs(offset);
       const x = offset * step;
       panels.push({ id: item.id, x });
+
       if (useSurface) {
         const lateral = Math.abs(x) * 2 / Math.max(1, viewWidth);
         const edge = clamp((lateral - .18) / .94, 1);
@@ -124,33 +112,36 @@ function createGalleryMotion({ list, projects, controls }) {
         item.style.setProperty("--panel-events", distance > 2.35 ? "none" : "auto");
         return;
       }
-      const y = distance * distance * 5;
-      const z = -distance * 76;
-      const angle = Math.max(-47, Math.min(47, offset * -23));
+
+      const y = distance * distance * 4;
+      const z = -distance * 68;
+      const angle = Math.max(-46, Math.min(46, offset * -23));
       const scale = 1 - distance * .038;
-      item.style.setProperty("--panel-transform", `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) rotateY(${angle}deg) rotateZ(${offset * 1.8}deg) scale(${scale})`);
+      item.style.setProperty("--panel-transform", `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) rotateY(${angle}deg) scale(${scale})`);
       item.style.setProperty("--panel-layer", String(100 - Math.round(distance * 20)));
-      item.style.setProperty("--panel-opacity", String(Math.max(.3, 1 - distance * .18)));
-      item.style.setProperty("--panel-shade", String(Math.min(.32, distance * .15)));
-      item.style.setProperty("--panel-focus", String(Math.max(0, 1 - distance * 2.1)));
-      item.style.setProperty("--panel-events", distance > 1.85 ? "none" : "auto");
+      item.style.setProperty("--panel-opacity", String(Math.max(.2, 1 - distance * .2)));
+      item.style.setProperty("--panel-shade", String(Math.min(.36, distance * .16)));
+      item.style.setProperty("--panel-focus", String(Math.max(0, 1 - distance * 2)));
+      item.style.setProperty("--panel-events", distance > 1.9 ? "none" : "auto");
     });
+
     if (useSurface) {
       surface.draw(panels, viewWidth, viewHeight, cardWidth, cardWidth * geometry.height / geometry.width, movement);
       focusFrame.style.setProperty("--focus-level", String(1 - Math.abs(position - Math.round(position)) * .7));
     }
-    scene.style.setProperty("--scene-shift", `${Math.sin(position * Math.PI / Math.max(1, items.length)) * -16}px`);
+
     showSelection(indexOf(Math.round(position)));
     showPreview();
   }
 
   function foldGrid() {
-    const area = viewport.getBoundingClientRect();
+    const area = list.getBoundingClientRect();
     if (area.bottom < 0 || area.top > window.innerHeight) return;
-    const top = document.querySelector(".site-header").offsetHeight;
+    const top = document.querySelector(".site-header")?.offsetHeight || 60;
+    const foldDepth = 140;
+
     for (const item of items) {
       const rect = item.getBoundingClientRect();
-      const foldDepth = Math.min(140, rect.height * .48);
       const outgoing = 1 - clamp((rect.bottom - top) / foldDepth, 1);
       const incoming = 1 - clamp((window.innerHeight - rect.top) / foldDepth, 1);
       const amount = Math.max(outgoing, incoming);
@@ -162,16 +153,6 @@ function createGalleryMotion({ list, projects, controls }) {
 
   function render(now) {
     frame = 0;
-    if (!reduceMotion.matches) {
-      const progress = clamp(window.scrollY / Math.max(1, heroHeight), 1);
-      if (progress !== lastHeroProgress) {
-        lastHeroProgress = progress;
-        hero.style.setProperty("--portrait-shift", `${progress * 38}px`);
-        hero.style.setProperty("--portrait-scale", String(1 + progress * .07));
-        hero.style.setProperty("--copy-shift", `${progress * 44}px`);
-        hero.style.setProperty("--hero-opacity", String(1 - progress * .68));
-      }
-    }
     if (!animated()) {
       if (list.dataset.folding === "true") foldGrid();
       return;
@@ -180,6 +161,7 @@ function createGalleryMotion({ list, projects, controls }) {
     frameTime = now;
     const rate = gesture?.active ? settings.dragRate : wheeling ? settings.wheelRate : settings.glideRate;
     ({ position, velocity } = dampedStep(position, velocity, target, rate, elapsed));
+
     if (Math.abs(target - position) < .001 && Math.abs(velocity) < .01) {
       position = target;
       velocity = 0;
@@ -217,23 +199,19 @@ function createGalleryMotion({ list, projects, controls }) {
   }
 
   function refresh({ reset = false } = {}) {
-    const wasPinned = pinned();
-    const bounds = work.getBoundingClientRect();
-    const withinWork = bounds.top <= 4 && bounds.bottom > 80;
     const strip = list.dataset.layout === "strip";
     const enhanced = strip && !reduceMotion.matches;
     clearTimeout(settleTimer);
     wheeling = false;
     items = projects.filter((project) => !project.hidden);
-    const usePin = enhanced && widePointer.matches && items.length > 1;
+
     list.dataset.animated = String(enhanced);
     list.dataset.folding = String(!strip && !reduceMotion.matches);
-    work.dataset.pinned = String(usePin);
-    work.style.setProperty("--gallery-travel", `${lastIndex() * Math.min(440, window.innerHeight * .48)}px`);
     caption.hidden = !enhanced;
     hint.hidden = !enhanced || items.length < 2;
-    hint.textContent = usePin ? "Scroll or drag" : touchPointer.matches ? "Swipe to browse" : "Drag to browse";
+    hint.textContent = touchPointer.matches ? "Swipe to browse" : "Scroll or drag to browse";
     indexLabel.hidden = !enhanced || items.length < 2;
+
     if (reset) list.scrollTo({ left: 0, behavior: "instant" });
     if (enhanced && surface === undefined) {
       surface = typeof projectTextureImages === "undefined" ? null : createProjectSurface(canvas, (ready) => {
@@ -244,10 +222,7 @@ function createGalleryMotion({ list, projects, controls }) {
     }
     showSurface();
     measure();
-    if (reset && withinWork && (wasPinned || usePin)) {
-      window.scrollTo({ top: start, behavior: "instant" });
-    }
-    previousScroll = scrollPosition();
+
     if (enhanced) {
       selection = -1;
       controls.hidden = items.length < 2;
@@ -258,8 +233,6 @@ function createGalleryMotion({ list, projects, controls }) {
     } else {
       if (previewed) delete previewed.dataset.preview;
       previewed = undefined;
-      scene.style.removeProperty("--scene-shift");
-      updateNativeControls();
     }
     requestFrame();
   }
@@ -273,46 +246,58 @@ function createGalleryMotion({ list, projects, controls }) {
       return;
     }
     const width = items[0].getBoundingClientRect().width;
-    const gap = parseFloat(getComputedStyle(list).columnGap);
-    list.scrollBy({ left: delta * (width + gap) });
-  });
-
-  list.addEventListener("focusin", (event) => {
-    const link = event.target.closest(".project-button");
-    if (!animated() || !link?.matches(":focus-visible")) return;
-    const index = items.indexOf(link.closest(".project"));
-    if (index !== -1 && index !== selection) {
-      const base = Math.round(target);
-      let difference = index - indexOf(base);
-      if (wraps()) difference -= Math.round(difference / items.length) * items.length;
-      goTo(base + difference, true);
-    }
+    list.scrollBy({ left: delta * width, behavior: "smooth" });
   });
 
   list.addEventListener("keydown", (event) => {
     if (!animated() || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
     event.preventDefault();
     const index = indexOf(Math.round(target) + (event.key === "ArrowLeft" ? -1 : 1));
+    goTo(Math.round(target) + (event.key === "ArrowLeft" ? -1 : 1));
     items[index]?.querySelector(".project-button").focus({ preventScroll: true });
   });
 
-  list.addEventListener("wheel", (event) => {
-    if (!animated() || lastIndex() === 0 || event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+  // Global mouse wheel listener for momentum 3D strip scrolling
+  window.addEventListener("wheel", (event) => {
+    const screen = document.documentElement.dataset.screen;
+    if (screen === "hero") {
+      if (event.deltaY > 20) {
+        if (typeof window.navigateSection === "function") {
+          window.navigateSection("#work");
+        }
+      }
+      return;
+    }
+
+    if (screen !== "portfolio") return;
+
+    if (!animated()) {
+      if (list.dataset.folding === "true") foldGrid();
+      return;
+    }
+
+    if (event.ctrlKey) return;
+
+    // Use greater magnitude axis so both vertical wheel and horizontal swipe work seamlessly
+    const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    if (Math.abs(delta) < 2) return;
+
+    // Check if scrolling back up into hero
+    if (event.deltaY < -35 && Math.abs(event.deltaY) > Math.abs(event.deltaX) * 2 && target <= 0.05 && Math.abs(velocity) < 0.1) {
+      if (typeof window.navigateSection === "function") {
+        window.navigateSection("#top");
+        return;
+      }
+    }
+
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? window.innerHeight : 1;
-    applyWheel(event.deltaX * unit / Math.max(1, cardWidth * geometry.pitch / geometry.width));
+    const factor = cardWidth * geometry.pitch / geometry.width;
+    applyWheel(delta * unit / Math.max(1, factor * 0.9));
   }, { passive: false });
 
-  window.addEventListener("scroll", () => {
-    const current = scrollPosition();
-    const delta = current - previousScroll;
-    previousScroll = current;
-    if (pinned() && delta && !gesture?.active && !document.querySelector("dialog[open]")) {
-      applyWheel(delta * lastIndex() / Math.max(1, travel));
-    }
-  }, { passive: true });
-
-  list.addEventListener("pointerdown", (event) => {
+  // Drag and touch gestures for smooth interactive swipe
+  viewport.addEventListener("pointerdown", (event) => {
     if (!animated() || lastIndex() === 0 || !event.isPrimary || event.button !== 0) return;
     suppressClick = false;
     gesture = {
@@ -326,14 +311,16 @@ function createGalleryMotion({ list, projects, controls }) {
       active: false
     };
   });
-  list.addEventListener("dragstart", (event) => {
+
+  window.addEventListener("dragstart", (event) => {
     if (animated()) event.preventDefault();
   });
 
-  list.addEventListener("pointermove", (event) => {
+  window.addEventListener("pointermove", (event) => {
     if (!gesture || event.pointerId !== gesture.id) return;
     const horizontal = event.clientX - gesture.x;
     const vertical = event.clientY - gesture.y;
+
     if (!gesture.active) {
       if (Math.abs(vertical) > settings.dragThresholdPx && Math.abs(vertical) > Math.abs(horizontal)) {
         gesture = undefined;
@@ -345,22 +332,23 @@ function createGalleryMotion({ list, projects, controls }) {
       gesture.active = true;
       suppressClick = true;
       work.dataset.dragging = "true";
-      list.setPointerCapture(event.pointerId);
+      viewport.setPointerCapture(event.pointerId);
     }
+
     const elapsed = Math.max(1, event.timeStamp - gesture.time);
-    const velocity = (event.clientX - gesture.lastX) / elapsed;
-    gesture.velocity = Math.max(-1.5, Math.min(1.5, velocity));
+    const vel = (event.clientX - gesture.lastX) / elapsed;
+    gesture.velocity = Math.max(-1.8, Math.min(1.8, vel));
     gesture.time = event.timeStamp;
     gesture.lastX = event.clientX;
     if (event.cancelable) event.preventDefault();
-    goTo(gesture.position - horizontal / Math.max(1, cardWidth));
-  });
+    goTo(gesture.position - horizontal / Math.max(1, cardWidth * 0.85));
+  }, { passive: false });
 
   function endGesture(event) {
     if (!gesture || event.pointerId !== gesture.id) return;
     if (gesture.active) {
-      const recent = event.timeStamp - gesture.time < 100 && event.type === "pointerup";
-      const throwDistance = recent ? gesture.velocity * 100 / cardWidth : 0;
+      const recent = event.timeStamp - gesture.time < 120 && event.type === "pointerup";
+      const throwDistance = recent ? gesture.velocity * 120 / cardWidth : 0;
       goTo(Math.round(target - throwDistance));
       delete work.dataset.dragging;
     }
@@ -369,25 +357,25 @@ function createGalleryMotion({ list, projects, controls }) {
 
   window.addEventListener("pointerup", endGesture);
   window.addEventListener("pointercancel", endGesture);
-  list.addEventListener("lostpointercapture", (event) => {
-    if (event.target === list) endGesture(event);
-  });
+  viewport.addEventListener("lostpointercapture", endGesture);
+
   list.addEventListener("click", (event) => {
     if (!suppressClick || event.detail === 0) return;
     event.preventDefault();
     event.stopPropagation();
     suppressClick = false;
   }, true);
+
   list.addEventListener("scroll", () => {
-    if (!animated()) updateNativeControls();
+    if (list.dataset.folding === "true") foldGrid();
   }, { passive: true });
-  window.addEventListener("scroll", requestFrame, { passive: true });
+
   window.addEventListener("resize", () => refresh());
   reduceMotion.addEventListener("change", () => refresh());
   widePointer.addEventListener("change", () => refresh());
   refresh();
 
-  return { refresh };
+  return { refresh, goTo };
 }
 
 function createMotionCursor() {
@@ -421,27 +409,35 @@ function createMotionCursor() {
     const cursorFollow = 1 - .64 ** ticks;
     x += (point.x - x) * cursorFollow;
     y += (point.y - y) * cursorFollow;
-    const aimX = point.x / innerWidth;
-    const aimY = point.y / innerHeight;
+    const aimX = point.x / window.innerWidth;
+    const aimY = point.y / window.innerHeight;
     headerX += (aimX - headerX) * follow;
     headerY += (aimY - headerY) * follow;
-    header.style.setProperty("--pointer-x", `${headerX * 100}%`);
-    header.style.setProperty("--pointer-light", String(1 - headerY));
+
+    if (header) {
+      header.style.setProperty("--pointer-x", `${headerX * 100}%`);
+      header.style.setProperty("--pointer-light", String(1 - headerY * 0.7));
+    }
     cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
     const headerMoving = Math.abs(aimX - headerX) + Math.abs(aimY - headerY) > portfolioMotion.pointer.snap;
-    if (headerMoving || Math.abs(point.x - x) + Math.abs(point.y - y) > .35) frame = requestAnimationFrame(draw);
-    else lastFrame = 0;
+    if (headerMoving || Math.abs(point.x - x) + Math.abs(point.y - y) > .35) {
+      frame = requestAnimationFrame(draw);
+    } else {
+      lastFrame = 0;
+    }
   }
 
   function updateMode(target) {
     const gallery = target?.closest('.project-list[data-animated="true"]');
-    const dragging = document.querySelector('.work[data-dragging="true"]');
-    if (document.querySelector("dialog[open]") || (!gallery && !target?.closest(".hero, .site-header, .work-stage"))) {
+    const dragging = document.querySelector('.work-screen[data-dragging="true"], .work[data-dragging="true"]');
+    if (!target?.closest(".hero-screen, .work-screen, .site-header, .gallery-viewport, .case-screen")) {
       hide();
       return;
     }
     const mode = dragging ? "drag" : gallery && target.closest(".project-button") ? "open"
-      : gallery ? "drag" : target.closest("a, button") ? "interactive" : "default";
+      : gallery ? "drag" : target.closest("a, button, [role='button']") ? "interactive" : "default";
+
     cursor.dataset.visible = "true";
     cursor.dataset.mode = mode;
     label.textContent = mode === "open" ? "Open" : mode === "drag" ? "Drag" : "";
@@ -459,6 +455,7 @@ function createMotionCursor() {
     updateMode(event.target);
     if (!frame) frame = requestAnimationFrame(draw);
   });
+
   window.addEventListener("pointerdown", () => {
     if (point) cursor.dataset.pressed = "true";
   });
@@ -474,8 +471,10 @@ function createMotionCursor() {
 }
 
 function createHeroTrail() {
-  const hero = document.querySelector(".hero");
+  const hero = document.querySelector(".hero-screen") || document.querySelector(".hero");
+  if (!hero) return;
   const canvas = hero.querySelector(".hero-trail");
+  if (!canvas) return;
   const context = canvas.getContext("2d");
   const enabled = matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)");
   if (!context) return;
@@ -500,14 +499,14 @@ function createHeroTrail() {
       const amount = 1 - (now - point.time) / lifetime;
       if (point.time - previous.time > 80) continue;
       context.lineCap = "round";
-      context.lineWidth = 10 * amount;
-      context.strokeStyle = `rgba(2,30,33,${amount * .36})`;
+      context.lineWidth = 12 * amount;
+      context.strokeStyle = `rgba(2, 30, 33, ${amount * .42})`;
       context.beginPath();
       context.moveTo(previous.x, previous.y);
       context.lineTo(point.x, point.y);
       context.stroke();
-      context.fillStyle = `rgba(169,238,219,${amount * .38})`;
-      for (const [x, y] of point.grain) context.fillRect(point.x + x, point.y + y, 1, 1);
+      context.fillStyle = `rgba(169, 238, 219, ${amount * .4})`;
+      for (const [x, y] of point.grain) context.fillRect(point.x + x, point.y + y, 1.2, 1.2);
     }
     frame = requestAnimationFrame(draw);
   }
@@ -520,7 +519,7 @@ function createHeroTrail() {
       canvas.height = Math.round(rect.height);
       points.length = 0;
     }
-    const grain = Array.from({ length: 8 }, () => [(Math.random() - .5) * 24, (Math.random() - .5) * 16]);
+    const grain = Array.from({ length: 8 }, () => [(Math.random() - .5) * 26, (Math.random() - .5) * 18]);
     points.push({ x: event.clientX - rect.left, y: event.clientY - rect.top, time: performance.now(), grain });
     if (points.length > 72) points.shift();
     canvas.hidden = false;

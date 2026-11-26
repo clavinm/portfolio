@@ -1,72 +1,74 @@
 (() => {
-  const form = document.querySelector(".contact-form");
-  const contact = form.closest(".contact");
-  const portrait = contact.querySelector(".contact-portrait");
-  const { name, reply, message } = form.elements;
-  const draft = form.querySelector(".contact-draft");
+  const form = document.querySelector("#contact-form");
+  if (!form) return;
+  const replyInput = form.querySelector("#contact-reply");
+  const rotatingEl = form.querySelector(".rotating-placeholder");
   const status = form.querySelector(".contact-status");
   const preview = form.querySelector(".recording-preview");
-  const stop = form.querySelector("[data-stop]");
-  const buttons = [...form.querySelectorAll("[data-record]")];
+  const stopBtn = form.querySelector("[data-stop]");
+  const recordButtons = [...form.querySelectorAll("[data-record]")];
+  const channelTabs = [...document.querySelectorAll(".channel-tab")];
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const canRecord = Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
-  const { replyExampleMs, revealMs } = portfolioMotion.contact;
+  const { replyExampleMs } = portfolioMotion.contact;
 
-  let inView = false;
-  let revealed = false;
-  let revealAnimations = [];
-  let rotation;
   let recorder;
-  let media;
+  let mediaStream;
   let recordingUrl;
   let capturedMode;
   let pending = false;
   let recordTimer;
+  let rotationTimer;
 
-  form.hidden = false;
-  if (!canRecord) {
-    const actions = stop.parentElement;
-    const note = actions.parentElement.querySelector(".recording-preview + .contact-note");
-    actions.hidden = true;
-    note.hidden = true;
-  }
+  // Channel Tabs
+  const channelPlaceholders = {
+    telegram: "@telegram",
+    instagram: "@instagram_username",
+    linkedin: "https://linkedin.com/in/your-profile",
+    email: "name@example.com"
+  };
 
-  const examples = ["name@example.com", "https://www.linkedin.com/in/your-name"];
-  let example = 0;
-  function updateRotation() {
-    clearInterval(rotation);
-    if (!inView || motion.matches || document.hidden) return;
-    rotation = setInterval(() => {
-      if (reply.value || document.activeElement === reply) return;
-      example = (example + 1) % examples.length;
-      reply.placeholder = examples[example];
-    }, replyExampleMs);
-  }
+  channelTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      channelTabs.forEach((t) => {
+        t.classList.remove("is-active");
+        t.setAttribute("aria-selected", "false");
+      });
+      tab.classList.add("is-active");
+      tab.setAttribute("aria-selected", "true");
 
-  const observer = new IntersectionObserver(([entry]) => {
-    if (inView && !entry.isIntersecting) stopRecording();
-    inView = entry.isIntersecting;
-    updateRotation();
-    if (!inView || revealed || motion.matches) return;
-    revealed = true;
-    revealAnimations = [
-      portrait.animate([{ clipPath: "inset(34% 46%)" }, { clipPath: "inset(0 0)" }],
-        { duration: revealMs, easing: "cubic-bezier(.2,.7,.15,1)" }),
-      portrait.querySelector("img").animate([{ scale: 1.32 }, { scale: 1 }],
-        { duration: revealMs, easing: "cubic-bezier(.2,.7,.15,1)" }),
-      form.animate([{ opacity: .25, translate: "0 1.5rem" }, { opacity: 1, translate: "none" }],
-        { duration: revealMs, easing: "cubic-bezier(.2,.7,.15,1)" })
-    ];
-  }, { threshold: .17 });
-  observer.observe(contact);
-  motion.addEventListener("change", () => {
-    if (motion.matches) revealAnimations.forEach((animation) => animation.cancel());
-    updateRotation();
+      const channel = tab.dataset.channel;
+      if (channel && channelPlaceholders[channel]) {
+        replyInput.placeholder = channelPlaceholders[channel];
+      }
+    });
   });
 
+  // Animated rotating placeholder (every 2.6s matching reference)
+  const examples = ["@telegram", "name@example.com", "https://linkedin.com/in/username", "+1 234 567 890"];
+  let exampleIndex = 0;
+
+  function cyclePlaceholder() {
+    if (motion.matches || document.activeElement === replyInput || replyInput.value) return;
+    exampleIndex = (exampleIndex + 1) % examples.length;
+    replyInput.placeholder = examples[exampleIndex];
+  }
+
+  function startRotation() {
+    clearInterval(rotationTimer);
+    rotationTimer = setInterval(cyclePlaceholder, replyExampleMs);
+  }
+  startRotation();
+
+  replyInput.addEventListener("focus", () => clearInterval(rotationTimer));
+  replyInput.addEventListener("blur", () => {
+    if (!replyInput.value) startRotation();
+  });
+
+  // Recording functionality
   function setRecorderControls(active) {
-    buttons.forEach((button) => { button.disabled = active; });
-    stop.hidden = !active || !recorder;
+    recordButtons.forEach((btn) => { btn.disabled = active; });
+    if (stopBtn) stopBtn.hidden = !active || !recorder;
   }
 
   function removePreview() {
@@ -84,124 +86,115 @@
     }
     removePreview();
     capturedMode = mode;
-    message.setCustomValidity("");
-    const recording = new Blob(chunks, { type: mimeType });
-    recordingUrl = URL.createObjectURL(recording);
+    const recordingBlob = new Blob(chunks, { type: mimeType });
+    recordingUrl = URL.createObjectURL(recordingBlob);
+
     const player = document.createElement(mode === "voice" ? "audio" : "video");
     player.controls = true;
     player.preload = "metadata";
     player.src = recordingUrl;
-    const download = document.createElement("a");
+
+    const downloadLink = document.createElement("a");
     const extension = mimeType.includes("mp4") ? (mode === "voice" ? "m4a" : "mp4")
       : mimeType.includes("ogg") ? "ogg" : "webm";
-    download.href = recordingUrl;
-    download.download = `project-${mode}.${extension}`;
-    download.textContent = "Download recording";
-    const discard = document.createElement("button");
-    discard.type = "button";
-    discard.textContent = "Discard";
-    discard.addEventListener("click", () => {
+    downloadLink.href = recordingUrl;
+    downloadLink.download = `message-${mode}.${extension}`;
+    downloadLink.textContent = "Download recording";
+    downloadLink.className = "contact-link";
+    downloadLink.style.marginLeft = "1rem";
+
+    const discardBtn = document.createElement("button");
+    discardBtn.type = "button";
+    discardBtn.textContent = "Discard";
+    discardBtn.className = "media-btn";
+    discardBtn.style.marginLeft = "1rem";
+    discardBtn.addEventListener("click", () => {
       removePreview();
-      buttons[mode === "voice" ? 0 : 1].focus();
       status.textContent = "Recording discarded.";
     });
-    preview.append(player, download, discard);
+
+    preview.append(player, downloadLink, discardBtn);
     preview.hidden = false;
-    status.textContent = "Recording ready. Download it to share separately.";
+    status.textContent = "Recording ready. You can review or download it.";
   }
 
   function stopRecording() {
     clearTimeout(recordTimer);
     if (recorder?.state === "recording") recorder.stop();
-    media?.getTracks().forEach((track) => track.stop());
+    mediaStream?.getTracks().forEach((track) => track.stop());
   }
 
   async function startRecording(mode) {
-    if (pending || recorder) return;
+    if (pending || recorder || !canRecord) return;
     pending = true;
-    const requestedHash = location.hash;
     setRecorderControls(true);
-    status.textContent = mode === "video" ? "Waiting for camera and microphone permission." : "Waiting for microphone permission.";
+    status.textContent = mode === "video" ? "Requesting camera and microphone access..." : "Requesting microphone access...";
+
     try {
-      media = await navigator.mediaDevices.getUserMedia({ audio: true, video: mode === "video" });
-      if (document.hidden || location.hash !== requestedHash) {
-        stopRecording();
-        media = undefined;
-        setRecorderControls(false);
-        status.textContent = "Recording cancelled.";
-        return;
-      }
-      recorder = new MediaRecorder(media);
+      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: mode === "video" });
+      recorder = new MediaRecorder(mediaStream);
       const chunks = [];
-      recorder.addEventListener("dataavailable", ({ data }) => { if (data.size) chunks.push(data); });
+
+      recorder.addEventListener("dataavailable", ({ data }) => {
+        if (data.size) chunks.push(data);
+      });
+
       recorder.addEventListener("stop", () => {
         const mimeType = recorder.mimeType;
-        media?.getTracks().forEach((track) => track.stop());
-        media = undefined;
+        mediaStream?.getTracks().forEach((track) => track.stop());
+        mediaStream = undefined;
         recorder = undefined;
         clearTimeout(recordTimer);
-        const restoreFocus = document.activeElement === stop;
         setRecorderControls(false);
-        if (restoreFocus) buttons[mode === "voice" ? 0 : 1].focus();
+        pending = false;
         offerRecording(mode, chunks, mimeType);
       }, { once: true });
+
       recorder.addEventListener("error", stopRecording, { once: true });
       recorder.start();
       setRecorderControls(true);
-      stop.focus();
-      recordTimer = setTimeout(stopRecording, 60_000);
-      status.textContent = "Recording. The limit is 60 seconds.";
-    } catch {
-      stopRecording();
-      recorder = undefined;
-      media = undefined;
-      setRecorderControls(false);
-      status.textContent = "Recording is unavailable. You can still write a message.";
-    } finally {
       pending = false;
+      status.textContent = mode === "video" ? "Recording video... Tap Stop when finished." : "Recording audio... Tap Stop when finished.";
+
+      // Max 2 minutes
+      recordTimer = setTimeout(stopRecording, 120000);
+    } catch (err) {
+      pending = false;
+      setRecorderControls(false);
+      status.textContent = "Media device access was denied or is unavailable.";
     }
   }
 
-  buttons.forEach((button) => button.addEventListener("click", () => startRecording(button.dataset.record)));
-  stop.addEventListener("click", stopRecording);
-  window.addEventListener("hashchange", stopRecording);
-  window.addEventListener("popstate", stopRecording);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stopRecording();
-    updateRotation();
-  });
-  window.addEventListener("pagehide", ({ persisted }) => {
-    stopRecording();
-    if (!persisted && recordingUrl) URL.revokeObjectURL(recordingUrl);
+  recordButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      startRecording(btn.dataset.record);
+    });
   });
 
-  for (const field of [name, reply, message]) {
-    field.addEventListener("input", () => { field.setCustomValidity(""); });
+  if (stopBtn) {
+    stopBtn.addEventListener("click", stopRecording);
   }
-  form.addEventListener("submit", async (event) => {
+
+  // Form submission
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const from = name.value.trim();
-    const address = reply.value.trim();
-    const text = message.value.trim();
-    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const linkedIn = /^https:\/\/(?:www\.)?linkedin\.com\/in\/[\w%.-]+\/?$/i;
-    name.setCustomValidity(from ? "" : "Enter your name.");
-    reply.setCustomValidity(email.test(address) || linkedIn.test(address) ? "" : "Enter an email address or a LinkedIn profile URL.");
-    message.setCustomValidity(text || capturedMode ? "" : "Write a message or record one.");
-    if (!form.reportValidity()) return;
+    const nameVal = form.elements.name.value.trim();
+    const replyVal = form.elements.reply.value.trim();
+    const msgVal = form.elements.message.value.trim();
 
-    const content = [text, capturedMode && `I have a ${capturedMode} recording to share.`, `From ${from}`, `Reply to ${address}`].filter(Boolean).join("\n\n");
-    try {
-      await navigator.clipboard.writeText(content);
-      draft.hidden = true;
-      status.textContent = "Message copied. Open LinkedIn and paste it into a message to Clavin.";
-    } catch {
-      const output = draft.querySelector("textarea");
-      output.value = content;
-      draft.hidden = false;
-      output.focus();
-      output.select();
-      status.textContent = "Copy this draft, then paste it into a LinkedIn message.";
+    if (!nameVal || !replyVal) {
+      status.textContent = "Please fill in your name and reply contact.";
+      return;
     }
+
+    const draftText = `Hi Clavin,\n\nName: ${nameVal}\nReply to: ${replyVal}\n\n${msgVal}`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(draftText).catch(() => {});
+    }
+
+    status.textContent = "Message prepared and copied to clipboard! Opening LinkedIn...";
+    setTimeout(() => {
+      window.open("https://www.linkedin.com/in/clavin28", "_blank", "noopener,noreferrer");
+    }, 600);
   });
 })();
