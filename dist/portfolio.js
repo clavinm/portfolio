@@ -8,6 +8,8 @@ const dialogPreview = document.querySelector("#dialog-preview");
 const dialogContent = document.querySelector("#dialog-content");
 const nextProject = document.querySelector("#next-project");
 const closeProject = document.querySelector("#close-project");
+const caseSide = dialog.querySelector(".case-side");
+const caseMedia = dialog.querySelector(".case-media");
 const navigation = [...document.querySelectorAll(".masthead nav a")];
 const pageTitle = document.title;
 const projectLinks = projects.map((project) => project.querySelector(".project-button"));
@@ -17,6 +19,17 @@ const gallery = createGalleryMotion({ list, projects, controls: document.querySe
 const cursor = createMotionCursor();
 createHeroTrail();
 let galleryLink;
+let caseAnimations = [];
+let returning = false;
+
+for (const project of projects) {
+  const art = project.querySelector(".project-art");
+  const preview = document.createElement("div");
+  preview.className = "project-peek";
+  preview.setAttribute("aria-hidden", "true");
+  preview.append(art.cloneNode(true));
+  art.after(preview);
+}
 
 function setPressed(buttons, active) {
   for (const button of buttons) {
@@ -42,9 +55,17 @@ for (const button of filters) {
 
 for (const button of layouts) {
   button.addEventListener("click", () => {
+    if (list.dataset.layout === button.dataset.view) return;
     setPressed(layouts, button);
     list.dataset.layout = button.dataset.view;
     gallery.refresh({ reset: true });
+    if (!reducedMotion.matches && list.dataset.layout === "grid") {
+      projects.filter((project) => !project.hidden).forEach((project, index) => {
+        project.animate([{ translate: "0 1.25rem", opacity: 0 }, { translate: "0 0", opacity: 1 }], {
+          duration: 450, delay: index * portfolioMotion.grid.entryStaggerMs, easing: "ease-out", fill: "backwards"
+        });
+      });
+    }
   });
 }
 
@@ -123,6 +144,8 @@ function renderRoute() {
   if (!inProject) {
     document.title = pageTitle;
     if (dialog.open) {
+      cancelCaseMotion();
+      returning = false;
       dialog.close();
       galleryLink?.focus({ preventScroll: true });
       galleryLink = undefined;
@@ -131,6 +154,8 @@ function renderRoute() {
   }
 
   const project = projects[projectIndex];
+  const source = galleryLink?.closest(".project") === project ?
+    project.querySelector(".project-art").getBoundingClientRect() : null;
   cursor.hide();
   const following = projectLinks[(projectIndex + 1) % projects.length];
   const details = project.querySelector(".project-details");
@@ -141,13 +166,46 @@ function renderRoute() {
   nextProject.querySelector("strong").textContent = following.querySelector(".project-caption strong").textContent;
   document.title = `${title.textContent} | Clavin Moras`;
 
-  if (dialog.open) {
+  const wasOpen = dialog.open;
+  if (wasOpen) {
     title.tabIndex = -1;
     title.focus({ preventScroll: true });
   } else {
     dialog.showModal();
   }
   dialog.scrollTop = 0;
+  caseSide.scrollTop = 0;
+  if (!reducedMotion.matches) animateCase(wasOpen ? null : source, wasOpen);
+}
+
+function cancelCaseMotion() {
+  caseAnimations.forEach((animation) => animation.cancel());
+  caseAnimations = [];
+}
+
+function animateCase(source, wasOpen) {
+  cancelCaseMotion();
+  const { panelMs, morphMs, timelineSpeed } = portfolioMotion.case;
+  const art = dialogPreview.firstElementChild;
+  const end = art.getBoundingClientRect();
+  const onScreen = source && source.width && source.height && source.bottom > 0 && source.top < innerHeight;
+  if (onScreen && end.width && end.height) {
+    const from = `translate(${source.left - end.left}px, ${source.top - end.top}px) scale(${source.width / end.width}, ${source.height / end.height})`;
+    caseAnimations.push(art.animate([{ transform: from }, { transform: "none" }], {
+      duration: morphMs / timelineSpeed, easing: "cubic-bezier(.16,.7,.28,1)"
+    }));
+  } else {
+    caseAnimations.push(caseMedia.animate([{ opacity: .18, translate: "0 .8rem" }, { opacity: 1, translate: "none" }], {
+      duration: panelMs / timelineSpeed, easing: "ease-out"
+    }));
+  }
+  if (wasOpen) return;
+  const vertical = matchMedia("(max-width: 760px)").matches;
+  const slide = Array.from({ length: 49 }, (_, index) => {
+    const distance = 100 * (1 - index / 48) ** 4;
+    return { translate: vertical ? `0 ${distance}%` : `${distance}% 0` };
+  });
+  caseAnimations.push(caseSide.animate(slide, { duration: panelMs / timelineSpeed }));
 }
 
 for (const link of projectLinks) {
@@ -167,7 +225,18 @@ nextProject.addEventListener("click", (event) => {
   renderRoute();
 });
 
-function returnToWork() {
+async function returnToWork() {
+  if (returning) return;
+  returning = true;
+  cancelCaseMotion();
+  if (!reducedMotion.matches) {
+    const side = caseSide.animate([{ opacity: 1, translate: "none" }, { opacity: .2, translate: "4rem 0" }], {
+      duration: portfolioMotion.route.cutMs, easing: "ease-in", fill: "forwards"
+    });
+    caseAnimations.push(side);
+    await side.finished.catch(() => {});
+    if (!returning || !dialog.open) return;
+  }
   if (history.state?.fromProjectGallery) {
     history.back();
     return;
