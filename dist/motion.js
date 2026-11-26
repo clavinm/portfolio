@@ -258,13 +258,32 @@ function createGalleryMotion({ list, projects, controls }) {
   });
 
   // Global mouse wheel listener for momentum 3D strip scrolling
+  let heroWheelDelta = 0;
+  let heroWheelTimer = null;
+
   window.addEventListener("wheel", (event) => {
     const screen = document.documentElement.dataset.screen;
+    const heroScreen = document.querySelector(".hero-screen");
+    const isIntro = heroScreen?.dataset.intro === "waiting" || heroScreen?.dataset.intro === "playing" || document.documentElement.dataset.intro;
+
     if (screen === "hero") {
-      if (event.deltaY > 20) {
-        if (typeof window.navigateSection === "function") {
-          window.navigateSection("#work");
+      // If intro is active, ignore wheel inputs
+      if (isIntro) return;
+
+      // Require deliberate downward scroll
+      if (event.deltaY > 0) {
+        heroWheelDelta += event.deltaY;
+        clearTimeout(heroWheelTimer);
+        heroWheelTimer = setTimeout(() => { heroWheelDelta = 0; }, 350);
+
+        if (heroWheelDelta >= 120) {
+          heroWheelDelta = 0;
+          if (typeof window.navigateSection === "function") {
+            window.navigateSection("#work");
+          }
         }
+      } else {
+        heroWheelDelta = 0;
       }
       return;
     }

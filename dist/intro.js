@@ -184,6 +184,7 @@ async function playHeroIntro() {
 
   const { fontGateMs, enterMs, titleMs } = portfolioMotion.intro;
   hero.dataset.intro = "waiting";
+  document.documentElement.dataset.intro = "waiting";
   let gate;
   let ready;
   try {
@@ -193,11 +194,13 @@ async function playHeroIntro() {
     ]);
   } catch {
     delete hero.dataset.intro;
+    delete document.documentElement.dataset.intro;
     return;
   } finally {
     clearTimeout(gate);
   }
   delete hero.dataset.intro;
+  delete document.documentElement.dataset.intro;
   if (!ready || reduced.matches || !atOpening() || window.scrollY > 8 || document.hidden) return;
 
   const surface = createIntroSurface(canvas, title, hero.getBoundingClientRect());
@@ -212,6 +215,7 @@ async function playHeroIntro() {
   canvas.hidden = false;
   skip.hidden = false;
   hero.dataset.intro = "playing";
+  document.documentElement.dataset.intro = "playing";
 
   function finish() {
     if (!running) return;
@@ -222,8 +226,10 @@ async function playHeroIntro() {
     canvas.hidden = true;
     skip.hidden = true;
     delete hero.dataset.intro;
+    delete document.documentElement.dataset.intro;
     for (const property of ["--intro-title", "--intro-details", "--intro-color", "--intro-progress", "--intro-camera"]) {
       hero.style.removeProperty(property);
+      document.documentElement.style.removeProperty(property);
     }
     surface.dispose();
     if (restoreFocus) {
@@ -240,11 +246,15 @@ async function playHeroIntro() {
   function draw(now) {
     const progress = Math.min(1, (now - start) / duration);
     surface.draw(progress);
+    const cameraVal = String(1 + .075 * (1 - easeBetween(.27, .91, progress)));
+    const colorVal = String(easeBetween(.27, .87, progress));
     hero.style.setProperty("--intro-progress", String(progress));
-    hero.style.setProperty("--intro-color", String(easeBetween(.27, .87, progress)));
-    hero.style.setProperty("--intro-camera", String(1 + .075 * (1 - easeBetween(.27, .91, progress))));
+    hero.style.setProperty("--intro-color", colorVal);
+    hero.style.setProperty("--intro-camera", cameraVal);
     hero.style.setProperty("--intro-title", String(easeBetween(.9, .995, progress)));
     hero.style.setProperty("--intro-details", String(easeBetween(.73, .97, progress)));
+    document.documentElement.style.setProperty("--intro-camera", cameraVal);
+    document.documentElement.style.setProperty("--intro-color", colorVal);
     if (progress === 1) finish();
     else frame = requestAnimationFrame(draw);
   }

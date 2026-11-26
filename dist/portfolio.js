@@ -83,8 +83,20 @@
     return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
   }
 
+  // Ensure clean start at Hero screen unless visiting a specific deep link
+  if (!sessionStorage.getItem("visited_session") || location.hash === "#work" || location.hash === "#portfolio") {
+    if (!location.hash.startsWith("#project/")) {
+      history.replaceState(null, "", "#top");
+    }
+    sessionStorage.setItem("visited_session", "true");
+  }
+
   // Central Section Navigation Router
   function navigateSection(hash, moveFocus = false) {
+    // If intro skip button exists and is visible, dismiss intro cleanly
+    const skipBtn = document.querySelector(".intro-skip:not([hidden])");
+    if (skipBtn) skipBtn.click();
+
     if (location.hash !== hash) {
       history.pushState(null, "", hash || "#top");
     }
