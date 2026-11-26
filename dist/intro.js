@@ -12,6 +12,7 @@ function createIntroSurface(canvas, title, heroBounds) {
   `;
   const fragmentSource = `
     precision mediump float;
+    uniform sampler2D uOpening;
     uniform sampler2D uTitle;
     uniform vec2 uResolution;
     uniform float uProgress;
@@ -34,33 +35,63 @@ function createIntroSurface(canvas, title, heroBounds) {
     void main() {
       float phase = uProgress;
       vec2 uv = vUv;
-      float tide = noise(uv * vec2(6.0, 4.0) + vec2(phase * .64, -phase * .26));
-      float fine = noise(uv * vec2(22.0, 16.0) + vec2(-phase, phase * .8));
-      float grain = hash(floor(uv * min(uResolution, vec2(1400.0, 1000.0))));
-      vec2 origin = (uv - vec2(.32, .48)) * vec2(1.0, .75);
-      float field = length(origin) * .68 + tide * .22 + fine * .09;
-      float front = mix(-.08, .94, smoothstep(.05, .88, phase));
-      float developing = smoothstep(front - .14, front + .18, field + (grain - .5) * .22);
-      float rim = (1.0 - smoothstep(.0, .16, abs(field - front))) * smoothstep(.1, .7, phase);
-      float veilAlpha = developing * (1.0 - smoothstep(.82, .98, phase));
-      vec3 slate = vec3(.037, .064, .079) + vec3(.018, .036, .042) * tide;
-      slate += vec3(.075, .19, .19) * rim * smoothstep(.48, .99, grain) * .56;
 
-      float flow = noise(uv * vec2(11.0, 8.0) + vec2(phase * 3.7, -phase * 1.9));
-      float melt = (1.0 - smoothstep(.4, .88, phase)) * smoothstep(.04, .32, phase);
-      vec2 distortion = vec2((tide - .5) * .05 + sin(uv.y * 55.0 + phase * 16.0) * .028,
-                             (flow - .5) * .08 + sin(uv.x * 34.0 - phase * 14.0) * .026);
-      vec2 landing = uv + distortion * melt - vec2((1.0 - smoothstep(.25, .82, phase)) * .016, 0.0);
+      // Natural turbulence
+      float tide = noise(uv * vec2(6.0, 4.0) + vec2(phase * .65, -phase * .28));
+      float fine = noise(uv * vec2(22.0, 16.0) + vec2(-phase * 1.1, phase * .8));
+      float flow = noise(uv * vec2(12.0, 8.5) + vec2(phase * 3.4, -phase * 1.8));
+      float grain = hash(floor(uv * min(uResolution, vec2(1440.0, 900.0))) + floor(phase * 35.0));
 
-      float titleAlphaMap = texture2D(uTitle, landing).a * smoothstep(.05, .72, phase + (fine - .5) * .08);
-      float handoff = 1.0 - smoothstep(.86, .995, phase);
-      float watery = melt;
-      float glint = texture2D(uTitle, landing + vec2(.002, -.002) * watery).a * watery * smoothstep(.16, .72, phase) * .55;
-      float titleAlpha = (titleAlphaMap + glint) * handoff;
-      vec3 inkColor = mix(vec3(.96, .98, .97), vec3(.45, .91, .84), watery * .85);
-      float alpha = titleAlpha + veilAlpha * (1.0 - titleAlpha);
-      vec3 color = (inkColor * titleAlpha + slate * veilAlpha * (1.0 - titleAlpha)) / max(alpha, .001);
-      gl_FragColor = vec4(color, alpha);
+      // 1. Shimmering Sand / Particle Field (outlines seated figure in center-right)
+      vec2 figCenter = vec2(.60, .50);
+      vec2 figDist = (uv - figCenter) * vec2(1.8, 1.0);
+      float distBody = length(figDist);
+      vec2 headDist = (uv - vec2(.60, .28)) * vec2(2.4, 1.8);
+      float distHead = length(headDist);
+      float bodyMask = smoothstep(.44, .06, distBody) + smoothstep(.16, .02, distHead) * .7;
+      float figureField = bodyMask + tide * .15 + fine * .1;
+
+      // Particle density grows during phase 0.12 -> 0.70, then dissolves as full photo emerges
+      float particleGate = smoothstep(.12, .38, phase) * (1.0 - smoothstep(.62, .88, phase));
+      float isParticle = step(.74, grain) * smoothstep(.16, .52, figureField);
+      float particleAlpha = isParticle * particleGate * .75;
+      vec3 particleColor = vec3(.90, .95, .98);
+
+      // Dark background veil that clears as the photo warms up
+      float darkVeil = (1.0 - smoothstep(.60, .92, phase)) * .97;
+
+      // 2. Single-line Opening Name ("Clavin Moras")
+      // Forms from liquid mercury ripple into sharp text on the left, holds steady, then melts away
+      float openMelt = (1.0 - smoothstep(.14, .30, phase)) * smoothstep(.01, .09, phase);
+      vec2 openDistort = vec2((tide - .5) * .042 + sin(uv.y * 48.0 + phase * 18.0) * .022,
+                              (flow - .5) * .055 + sin(uv.x * 32.0 - phase * 14.0) * .018) * openMelt;
+      float openSample = texture2D(uOpening, uv + openDistort).a;
+      float openIn = smoothstep(.03, .22, phase + (fine - .5) * .08);
+      float openOut = 1.0 - smoothstep(.54, .72, phase);
+      float openAlpha = openSample * openIn * openOut;
+      vec3 openColor = mix(vec3(.97, .99, 1.0), vec3(.60, .94, .90), openMelt * .75);
+
+      // 3. Final Two-line Hero Title ("Clavin Moras.")
+      // Emerges from liquid amber ripple and settles to exact DOM alignment
+      float titleMelt = (1.0 - smoothstep(.72, .86, phase)) * smoothstep(.55, .70, phase);
+      vec2 titleDistort = vec2((tide - .5) * .038 + sin(uv.y * 40.0 + phase * 15.0) * .020,
+                               (flow - .5) * .050 + sin(uv.x * 28.0 - phase * 12.0) * .016) * titleMelt;
+      float titleSample = texture2D(uTitle, uv + titleDistort).a;
+      float titleIn = smoothstep(.56, .80, phase + (fine - .5) * .08);
+      float titleGlint = texture2D(uTitle, uv + titleDistort + vec2(.002, -.002) * titleMelt).a * titleMelt * .55;
+      float handoff = 1.0 - smoothstep(.90, .995, phase);
+      float titleAlpha = (titleSample + titleGlint) * titleIn * handoff;
+      vec3 titleColor = mix(vec3(.96, .98, .97), vec3(.96, .84, .45), titleMelt * .85);
+
+      // Composite typography and particle field
+      float textAlpha = max(openAlpha, titleAlpha);
+      vec3 textColor = (titleAlpha > openAlpha) ? titleColor : openColor;
+
+      float totalAlpha = max(textAlpha, max(particleAlpha, darkVeil * (1.0 - textAlpha)));
+      vec3 finalColor = textColor * textAlpha + particleColor * particleAlpha * (1.0 - textAlpha);
+      finalColor += vec3(.022, .033, .042) * darkVeil * (1.0 - textAlpha);
+
+      gl_FragColor = vec4(finalColor, totalAlpha);
     }
   `;
 
@@ -110,16 +141,12 @@ function createIntroSurface(canvas, title, heroBounds) {
   ink.scale(scale, scale);
   ink.fillStyle = "white";
   ink.textBaseline = "alphabetic";
+
   const words = [...title.querySelectorAll(".title-word")];
   const style = getComputedStyle(title);
-  ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  if ("letterSpacing" in ink) ink.letterSpacing = style.letterSpacing;
+  const fontSize = parseFloat(style.fontSize);
+  const leftPos = words[0].getBoundingClientRect().left - left;
   const baseline = (word) => word.querySelector(".title-baseline").getBoundingClientRect().bottom - top;
-  for (const word of words) {
-    const wordLeft = word.getBoundingClientRect().left - left;
-    const wordBase = baseline(word);
-    ink.fillText(word.textContent.trim(), wordLeft, wordBase);
-  }
 
   function upload(unit, uniform) {
     const texture = gl.createTexture();
@@ -134,7 +161,23 @@ function createIntroSurface(canvas, title, heroBounds) {
     return texture;
   }
 
-  const titleTexture = upload(0, "uTitle");
+  // 1. Render uOpening: Single-line opening name on the left ("Clavin Moras")
+  // Matching Piven Ilya in starting.mov: left-aligned, baseline around 36% height
+  const openingSize = Math.max(34, Math.min(68, width * 0.052, fontSize * 0.58));
+  ink.font = `${style.fontWeight} ${openingSize}px ${style.fontFamily}`;
+  if ("letterSpacing" in ink) ink.letterSpacing = `${openingSize * -0.04}px`;
+  const openBaseY = Math.min(baseline(words[0]), height * 0.42);
+  ink.fillText("Clavin Moras", leftPos, openBaseY);
+  const openingTexture = upload(0, "uOpening");
+
+  // 2. Render uTitle: Final two-line title in its exact DOM layout ("Clavin" / "Moras.")
+  ink.clearRect(0, 0, width, height);
+  ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  if ("letterSpacing" in ink) ink.letterSpacing = style.letterSpacing;
+  for (const word of words) {
+    ink.fillText(word.textContent.trim(), word.getBoundingClientRect().left - left, baseline(word));
+  }
+  const titleTexture = upload(1, "uTitle");
 
   return {
     draw(progress) {
@@ -142,6 +185,7 @@ function createIntroSurface(canvas, title, heroBounds) {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     dispose() {
+      gl.deleteTexture(openingTexture);
       gl.deleteTexture(titleTexture);
       gl.deleteBuffer(quad);
       gl.deleteProgram(program);
@@ -192,7 +236,7 @@ async function playHeroIntro() {
   let frame;
   let running = true;
   canvas.hidden = false;
-  skip.hidden = false;
+  skip.hidden = true;
   hero.dataset.intro = "playing";
   document.documentElement.dataset.intro = "playing";
 
@@ -225,10 +269,10 @@ async function playHeroIntro() {
   function draw(now) {
     const progress = Math.min(1, (now - start) / duration);
     surface.draw(progress);
-    const cameraVal = String(1 + .075 * (1 - easeBetween(.2, .88, progress)));
-    const colorVal = String(easeBetween(.2, .88, progress));
-    const titleVal = String(easeBetween(.85, .995, progress));
-    const detailsVal = String(easeBetween(.72, .96, progress));
+    const cameraVal = String(1 + .065 * (1 - easeBetween(.25, .90, progress)));
+    const colorVal = String(easeBetween(.45, .88, progress));
+    const titleVal = String(easeBetween(.90, .995, progress));
+    const detailsVal = String(easeBetween(.75, .96, progress));
 
     hero.style.setProperty("--intro-progress", String(progress));
     hero.style.setProperty("--intro-color", colorVal);

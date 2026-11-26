@@ -1,6 +1,6 @@
 const portfolioMotion = Object.freeze({
-  // Phase 1 bundle inventory and Phase 2 recording fits (exact 2.0s intro duration matching starting.mov).
-  intro: Object.freeze({ fontGateMs: 200, enterMs: 900, titleMs: 1100 }),
+  // Intro duration calibrated to starting.mov sequence (3.8s fluid narrative: single-line opening -> particle veil -> 2-line title).
+  intro: Object.freeze({ fontGateMs: 400, enterMs: 1500, titleMs: 2300 }),
   pointer: Object.freeze({ followAt60Hz: .06, snap: .0005 }),
   strip: Object.freeze({ wheelRate: 6, dragRate: 19.5, glideRate: 4.7, wheelSettleMs: 150,
     previewVelocity: .2, previewOffset: .04, dragThresholdPx: 5, captionInMs: 800,
