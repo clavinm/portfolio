@@ -12,11 +12,9 @@ function createIntroSurface(canvas, title, heroBounds) {
   `;
   const fragmentSource = `
     precision mediump float;
-    uniform sampler2D uOpening;
     uniform sampler2D uTitle;
     uniform vec2 uResolution;
     uniform float uProgress;
-    uniform float uOpeningTravel;
     varying vec2 vUv;
 
     float hash(vec2 point) {
@@ -39,34 +37,27 @@ function createIntroSurface(canvas, title, heroBounds) {
       float tide = noise(uv * vec2(6.0, 4.0) + vec2(phase * .64, -phase * .26));
       float fine = noise(uv * vec2(22.0, 16.0) + vec2(-phase, phase * .8));
       float grain = hash(floor(uv * min(uResolution, vec2(1400.0, 1000.0))));
-      vec2 origin = (uv - vec2(.66, .45)) * vec2(1.0, .75);
+      vec2 origin = (uv - vec2(.32, .48)) * vec2(1.0, .75);
       float field = length(origin) * .68 + tide * .22 + fine * .09;
-      float front = mix(-.05, .82, smoothstep(.26, .89, phase));
-      float developing = smoothstep(front - .1, front + .16, field + (grain - .5) * .22);
-      float rim = (1.0 - smoothstep(.0, .155, abs(field - front))) * smoothstep(.25, .6, phase);
-      float veilAlpha = developing * (1.0 - smoothstep(.84, .96, phase));
+      float front = mix(-.08, .94, smoothstep(.05, .88, phase));
+      float developing = smoothstep(front - .14, front + .18, field + (grain - .5) * .22);
+      float rim = (1.0 - smoothstep(.0, .16, abs(field - front))) * smoothstep(.1, .7, phase);
+      float veilAlpha = developing * (1.0 - smoothstep(.82, .98, phase));
       vec3 slate = vec3(.037, .064, .079) + vec3(.018, .036, .042) * tide;
       slate += vec3(.075, .19, .19) * rim * smoothstep(.48, .99, grain) * .56;
 
-      float sweep = smoothstep(.22, .58, phase);
-      float firstMelt = sweep * (1.0 - smoothstep(.52, .67, phase));
-      float finalMelt = smoothstep(.49, .61, phase) * (1.0 - smoothstep(.66, .90, phase));
       float flow = noise(uv * vec2(11.0, 8.0) + vec2(phase * 3.7, -phase * 1.9));
-      vec2 distortion = vec2((tide - .5) * .06 + sin(uv.y * 55.0 + phase * 16.0) * .033,
-                             (flow - .5) * .09 + sin(uv.x * 34.0 - phase * 14.0) * .031);
-      vec2 compact = uv + vec2(sweep * uOpeningTravel, 0.0) + distortion * firstMelt;
-      float opening = texture2D(uOpening, compact).a * smoothstep(.02, .16, phase);
-      opening *= 1.0 - smoothstep(.42, .64, phase + (flow - .5) * .12);
+      float melt = (1.0 - smoothstep(.4, .88, phase)) * smoothstep(.04, .32, phase);
+      vec2 distortion = vec2((tide - .5) * .05 + sin(uv.y * 55.0 + phase * 16.0) * .028,
+                             (flow - .5) * .08 + sin(uv.x * 34.0 - phase * 14.0) * .026);
+      vec2 landing = uv + distortion * melt - vec2((1.0 - smoothstep(.25, .82, phase)) * .016, 0.0);
 
-      float arrival = smoothstep(.5, .86, phase);
-      vec2 landing = uv + distortion * finalMelt - vec2((1.0 - arrival) * .023, (1.0 - arrival) * .038);
-      float title = texture2D(uTitle, landing).a * smoothstep(.52, .77, phase + (fine - .5) * .072);
-      float handoff = 1.0 - smoothstep(.9, .995, phase);
-      float titleAlpha = max(opening, title) * handoff;
-      float watery = max(firstMelt, finalMelt);
-      float glint = texture2D(uTitle, landing + vec2(.002, -.002) * watery).a * watery * arrival * .48;
-      titleAlpha = max(titleAlpha, glint * handoff);
-      vec3 inkColor = mix(vec3(.95, .97, .96), vec3(.45, .91, .84), watery * .83);
+      float titleAlphaMap = texture2D(uTitle, landing).a * smoothstep(.05, .72, phase + (fine - .5) * .08);
+      float handoff = 1.0 - smoothstep(.86, .995, phase);
+      float watery = melt;
+      float glint = texture2D(uTitle, landing + vec2(.002, -.002) * watery).a * watery * smoothstep(.16, .72, phase) * .55;
+      float titleAlpha = (titleAlphaMap + glint) * handoff;
+      vec3 inkColor = mix(vec3(.96, .98, .97), vec3(.45, .91, .84), watery * .85);
       float alpha = titleAlpha + veilAlpha * (1.0 - titleAlpha);
       vec3 color = (inkColor * titleAlpha + slate * veilAlpha * (1.0 - titleAlpha)) / max(alpha, .001);
       gl_FragColor = vec4(color, alpha);
@@ -121,10 +112,14 @@ function createIntroSurface(canvas, title, heroBounds) {
   ink.textBaseline = "alphabetic";
   const words = [...title.querySelectorAll(".title-word")];
   const style = getComputedStyle(title);
-  const fontSize = parseFloat(style.fontSize);
-  const x = words[0].getBoundingClientRect().left - left;
+  ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  if ("letterSpacing" in ink) ink.letterSpacing = style.letterSpacing;
   const baseline = (word) => word.querySelector(".title-baseline").getBoundingClientRect().bottom - top;
-  const name = words.map((word) => word.textContent.trim()).join(" ");
+  for (const word of words) {
+    const wordLeft = word.getBoundingClientRect().left - left;
+    const wordBase = baseline(word);
+    ink.fillText(word.textContent.trim(), wordLeft, wordBase);
+  }
 
   function upload(unit, uniform) {
     const texture = gl.createTexture();
@@ -139,22 +134,7 @@ function createIntroSurface(canvas, title, heroBounds) {
     return texture;
   }
 
-  const openingSize = Math.max(29, Math.min(66, width * .112, fontSize * .54));
-  ink.textAlign = "center";
-  ink.font = `${style.fontWeight} ${openingSize}px ${style.fontFamily}`;
-  if ("letterSpacing" in ink) ink.letterSpacing = `${openingSize * -.058}px`;
-  const openingName = name.replace(/\.$/, "");
-  ink.fillText(openingName, width / 2, height * .49);
-  const openingOffset = Math.max(0, width / 2 - (x + ink.measureText(openingName).width / 2));
-  gl.uniform1f(gl.getUniformLocation(program, "uOpeningTravel"), openingOffset / width * .65);
-  const openingTexture = upload(0, "uOpening");
-
-  ink.clearRect(0, 0, width, height);
-  ink.textAlign = "start";
-  ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  if ("letterSpacing" in ink) ink.letterSpacing = style.letterSpacing;
-  for (const word of words) ink.fillText(word.textContent, word.getBoundingClientRect().left - left, baseline(word));
-  const titleTexture = upload(1, "uTitle");
+  const titleTexture = upload(0, "uTitle");
 
   return {
     draw(progress) {
@@ -162,7 +142,6 @@ function createIntroSurface(canvas, title, heroBounds) {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     dispose() {
-      gl.deleteTexture(openingTexture);
       gl.deleteTexture(titleTexture);
       gl.deleteBuffer(quad);
       gl.deleteProgram(program);
@@ -246,15 +225,23 @@ async function playHeroIntro() {
   function draw(now) {
     const progress = Math.min(1, (now - start) / duration);
     surface.draw(progress);
-    const cameraVal = String(1 + .075 * (1 - easeBetween(.27, .91, progress)));
-    const colorVal = String(easeBetween(.27, .87, progress));
+    const cameraVal = String(1 + .075 * (1 - easeBetween(.2, .88, progress)));
+    const colorVal = String(easeBetween(.2, .88, progress));
+    const titleVal = String(easeBetween(.85, .995, progress));
+    const detailsVal = String(easeBetween(.72, .96, progress));
+
     hero.style.setProperty("--intro-progress", String(progress));
     hero.style.setProperty("--intro-color", colorVal);
     hero.style.setProperty("--intro-camera", cameraVal);
-    hero.style.setProperty("--intro-title", String(easeBetween(.9, .995, progress)));
-    hero.style.setProperty("--intro-details", String(easeBetween(.73, .97, progress)));
+    hero.style.setProperty("--intro-title", titleVal);
+    hero.style.setProperty("--intro-details", detailsVal);
+
+    document.documentElement.style.setProperty("--intro-progress", String(progress));
     document.documentElement.style.setProperty("--intro-camera", cameraVal);
     document.documentElement.style.setProperty("--intro-color", colorVal);
+    document.documentElement.style.setProperty("--intro-title", titleVal);
+    document.documentElement.style.setProperty("--intro-details", detailsVal);
+
     if (progress === 1) finish();
     else frame = requestAnimationFrame(draw);
   }
