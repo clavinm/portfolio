@@ -14,6 +14,7 @@
   <script src="./motion.js" defer></script>
   <script src="./portfolio.js" defer></script>
   <script src="./intro.js" defer></script>
+  <script src="./sections.js" defer></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -203,10 +204,12 @@
     </section>
 
     <section class="about shell" id="about" aria-labelledby="about-title">
+      <div class="about-content">
       <div class="about-intro">
         <h2 id="about-title">About me</h2>
         <p class="about-lead">I develop mobile and web apps and lead their release, from code reviews through app-store rollout.</p>
-        <p class="about-body">At Parrophins, I’ve worked on student and staff apps used across more than 60 institutions, including sign-in, leave requests, and fee payments. I also built BudgetAI’s Python assistant for budget planning and conversation.</p>
+        <p class="about-body">At Parrophins, I’ve worked on student and staff apps covering sign-in, leave requests, and fee payments. I also built BudgetAI’s Python assistant for budget planning and conversation.</p>
+        <p class="about-metric"><strong aria-hidden="true" data-institution-count>60+</strong><span class="visually-hidden">More than 60 </span><span>institutions use apps I’ve worked on at Parrophins</span></p>
         <ul class="tags" aria-label="Core technologies"><li>Flutter</li><li>React</li><li>TypeScript</li><li>Node.js</li><li>PHP</li><li>Python</li><li>FastAPI</li><li>LangGraph</li></ul>
       </div>
 
@@ -223,6 +226,11 @@
           <li><span class="dates">2019 – 2022</span><div><h4>Bachelor of Computer Applications</h4><p>St. Aloysius College</p></div></li>
         </ul>
       </div>
+      </div>
+      <figure class="about-portrait" data-scene-enter>
+        <img src="./assets/clavin-750.webp" srcset="./assets/clavin-750.webp 750w, ./assets/clavin-1500.webp 1500w" sizes="(max-width: 760px) 90vw, 45vw" alt="Clavin Moras" loading="lazy" decoding="async">
+        <span aria-hidden="true"></span>
+      </figure>
     </section>
   </main>
 
