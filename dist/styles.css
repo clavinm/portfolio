@@ -116,42 +116,7 @@ nav a:hover::after, nav a[aria-current="location"]::after, nav a[aria-current="p
   transform: scaleX(1);
 }
 
-/* Left Nominee Badge as in reference */
-.nominee-badge {
-  position: fixed;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 15;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: rgba(12, 22, 28, 0.88);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-left: 0;
-  border-radius: 0 4px 4px 0;
-  padding: 0.8rem 0.35rem 0.6rem;
-  color: var(--light);
-  pointer-events: auto;
-  user-select: none;
-}
-.badge-ribbon {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  margin-bottom: 0.5rem;
-  color: var(--soft);
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-.badge-mark {
-  font-weight: 800;
-  color: var(--accent);
-  font-size: 0.95rem;
-  line-height: 1;
-}
+
 
 /* Base Buttons */
 .button {
@@ -208,7 +173,7 @@ html[data-gallery-pointer="true"] .project-list[data-animated="true"],
 html[data-gallery-pointer="true"] .project-list[data-animated="true"] a { cursor: none; }
 
 @media (max-width: 760px) {
-  .nominee-badge { display: none; }
+
   :root { --nav-height: 3.85rem; }
   .wordmark { font-size: 1.85rem; }
   nav a { font-size: 0.95rem; }

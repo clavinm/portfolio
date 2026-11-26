@@ -119,7 +119,6 @@ html[data-screen="hero"] {
 }
 .hero[data-intro="waiting"] .hero-copy,
 .hero[data-intro="waiting"] .hero-bottom,
-.hero[data-intro="waiting"] ~ .nominee-badge,
 .hero[data-intro="waiting"] .role,
 .hero[data-intro="waiting"] h1,
 .hero[data-intro="waiting"] .hero-summary {
