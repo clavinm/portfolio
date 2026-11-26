@@ -16,6 +16,7 @@ function createIntroSurface(canvas, title, heroBounds) {
     uniform sampler2D uTitle;
     uniform vec2 uResolution;
     uniform float uProgress;
+    uniform float uOpeningTravel;
     varying vec2 vUv;
 
     float hash(vec2 point) {
@@ -35,29 +36,39 @@ function createIntroSurface(canvas, title, heroBounds) {
     void main() {
       float phase = uProgress;
       vec2 uv = vUv;
-      float tide = noise(uv * vec2(9.0, 6.0) + vec2(phase * .9, -phase * .54));
-      float texture = noise(uv * 23.0 + vec2(-phase, phase * 1.8));
-      float field = .23 + .39 * distance(uv, vec2(.61, .43)) + tide * .24 + texture * .16;
-      float front = mix(.08, 1.1, smoothstep(.15, .86, phase));
-      float remaining = smoothstep(front - .11, front + .12, field);
-      float grain = hash(floor(uv * min(uResolution, vec2(1200.0, 760.0))) + floor(phase * 27.0));
-      float speck = smoothstep(.72, .99, grain) * smoothstep(.26, .83, tide);
-      float veilAlpha = remaining * (.975 - speck * .92);
-      vec3 slate = vec3(.052, .077, .092) + vec3(.42, .53, .57) * speck * .28;
-      float ripple = (1.0 - smoothstep(.01, .12, abs(field - front))) * remaining;
-      slate += vec3(.11, .30, .33) * ripple * tide;
+      float tide = noise(uv * vec2(6.0, 4.0) + vec2(phase * .64, -phase * .26));
+      float fine = noise(uv * vec2(22.0, 16.0) + vec2(-phase, phase * .8));
+      float grain = hash(floor(uv * min(uResolution, vec2(1400.0, 1000.0))));
+      vec2 origin = (uv - vec2(.66, .45)) * vec2(1.0, .75);
+      float field = length(origin) * .68 + tide * .22 + fine * .09;
+      float front = mix(-.05, .82, smoothstep(.26, .89, phase));
+      float developing = smoothstep(front - .1, front + .16, field + (grain - .5) * .22);
+      float rim = (1.0 - smoothstep(.0, .155, abs(field - front))) * smoothstep(.25, .6, phase);
+      float veilAlpha = developing * (1.0 - smoothstep(.84, .96, phase));
+      vec3 slate = vec3(.037, .064, .079) + vec3(.018, .036, .042) * tide;
+      slate += vec3(.075, .19, .19) * rim * smoothstep(.48, .99, grain) * .56;
 
-      float melt = smoothstep(.27, .54, phase) * (1.0 - smoothstep(.55, .86, phase));
-      float flow = noise(uv * 12.0 + vec2(phase * 3.0, -phase * 2.0));
-      vec2 distortion = vec2(sin(uv.y * 39.0 + phase * 17.0) * .043 + (flow - .5) * .054,
-                             sin(uv.x * 29.0 - phase * 11.0) * .017) * melt;
-      float opening = texture2D(uOpening, uv + distortion).a *
-                      smoothstep(.005, .12, phase) * (1.0 - smoothstep(.34, .66, phase));
-      float title = texture2D(uTitle, uv - distortion * .72).a * smoothstep(.38, .78, phase);
-      float titleAlpha = max(opening, title) * (1.0 - smoothstep(.83, 1.0, phase));
-      vec3 ink = mix(vec3(.95, .98, .99), vec3(.65, .98, .94), melt * .82);
+      float sweep = smoothstep(.22, .58, phase);
+      float firstMelt = sweep * (1.0 - smoothstep(.52, .67, phase));
+      float finalMelt = smoothstep(.49, .61, phase) * (1.0 - smoothstep(.66, .90, phase));
+      float flow = noise(uv * vec2(11.0, 8.0) + vec2(phase * 3.7, -phase * 1.9));
+      vec2 distortion = vec2((tide - .5) * .06 + sin(uv.y * 55.0 + phase * 16.0) * .033,
+                             (flow - .5) * .09 + sin(uv.x * 34.0 - phase * 14.0) * .031);
+      vec2 compact = uv + vec2(sweep * uOpeningTravel, 0.0) + distortion * firstMelt;
+      float opening = texture2D(uOpening, compact).a * smoothstep(.02, .16, phase);
+      opening *= 1.0 - smoothstep(.42, .64, phase + (flow - .5) * .12);
+
+      float arrival = smoothstep(.5, .86, phase);
+      vec2 landing = uv + distortion * finalMelt - vec2((1.0 - arrival) * .023, (1.0 - arrival) * .038);
+      float title = texture2D(uTitle, landing).a * smoothstep(.52, .77, phase + (fine - .5) * .072);
+      float handoff = 1.0 - smoothstep(.9, .995, phase);
+      float titleAlpha = max(opening, title) * handoff;
+      float watery = max(firstMelt, finalMelt);
+      float glint = texture2D(uTitle, landing + vec2(.002, -.002) * watery).a * watery * arrival * .48;
+      titleAlpha = max(titleAlpha, glint * handoff);
+      vec3 inkColor = mix(vec3(.95, .97, .96), vec3(.45, .91, .84), watery * .83);
       float alpha = titleAlpha + veilAlpha * (1.0 - titleAlpha);
-      vec3 color = (ink * titleAlpha + slate * veilAlpha * (1.0 - titleAlpha)) / max(alpha, .001);
+      vec3 color = (inkColor * titleAlpha + slate * veilAlpha * (1.0 - titleAlpha)) / max(alpha, .001);
       gl_FragColor = vec4(color, alpha);
     }
   `;
@@ -128,13 +139,18 @@ function createIntroSurface(canvas, title, heroBounds) {
     return texture;
   }
 
-  const openingSize = Math.max(29, Math.min(70, fontSize * .51));
+  const openingSize = Math.max(29, Math.min(66, width * .112, fontSize * .54));
+  ink.textAlign = "center";
   ink.font = `${style.fontWeight} ${openingSize}px ${style.fontFamily}`;
   if ("letterSpacing" in ink) ink.letterSpacing = `${openingSize * -.058}px`;
-  ink.fillText(name.replace(/\.$/, ""), x, baseline(words[0]) - fontSize * .2);
+  const openingName = name.replace(/\.$/, "");
+  ink.fillText(openingName, width / 2, height * .49);
+  const openingOffset = Math.max(0, width / 2 - (x + ink.measureText(openingName).width / 2));
+  gl.uniform1f(gl.getUniformLocation(program, "uOpeningTravel"), openingOffset / width * .65);
   const openingTexture = upload(0, "uOpening");
 
   ink.clearRect(0, 0, width, height);
+  ink.textAlign = "start";
   ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   if ("letterSpacing" in ink) ink.letterSpacing = style.letterSpacing;
   for (const word of words) ink.fillText(word.textContent, word.getBoundingClientRect().left - left, baseline(word));
@@ -165,6 +181,7 @@ async function playHeroIntro() {
   if (reduced.matches || !atOpening() || window.scrollY > 8) return;
 
   const { fontGateMs, enterMs, titleMs } = portfolioMotion.intro;
+  hero.dataset.intro = "waiting";
   let gate;
   let ready;
   try {
@@ -173,10 +190,12 @@ async function playHeroIntro() {
       new Promise((resolve) => { gate = setTimeout(() => resolve(false), fontGateMs); })
     ]);
   } catch {
+    delete hero.dataset.intro;
     return;
   } finally {
     clearTimeout(gate);
   }
+  delete hero.dataset.intro;
   if (!ready || reduced.matches || !atOpening() || window.scrollY > 8 || document.hidden) return;
 
   const surface = createIntroSurface(canvas, title, hero.getBoundingClientRect());
@@ -201,7 +220,7 @@ async function playHeroIntro() {
     canvas.hidden = true;
     skip.hidden = true;
     delete hero.dataset.intro;
-    for (const property of ["--intro-title", "--intro-details", "--intro-color", "--intro-progress"]) {
+    for (const property of ["--intro-title", "--intro-details", "--intro-color", "--intro-progress", "--intro-camera"]) {
       hero.style.removeProperty(property);
     }
     surface.dispose();
@@ -220,9 +239,10 @@ async function playHeroIntro() {
     const progress = Math.min(1, (now - start) / duration);
     surface.draw(progress);
     hero.style.setProperty("--intro-progress", String(progress));
-    hero.style.setProperty("--intro-color", String(easeBetween(.31, .86, progress)));
-    hero.style.setProperty("--intro-title", String(easeBetween(.83, 1, progress)));
-    hero.style.setProperty("--intro-details", String(easeBetween(.64, .93, progress)));
+    hero.style.setProperty("--intro-color", String(easeBetween(.27, .87, progress)));
+    hero.style.setProperty("--intro-camera", String(1 + .075 * (1 - easeBetween(.27, .91, progress))));
+    hero.style.setProperty("--intro-title", String(easeBetween(.9, .995, progress)));
+    hero.style.setProperty("--intro-details", String(easeBetween(.73, .97, progress)));
     if (progress === 1) finish();
     else frame = requestAnimationFrame(draw);
   }

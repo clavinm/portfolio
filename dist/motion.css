@@ -26,7 +26,7 @@
   display: block;
   object-fit: cover;
   object-position: 58% 52%;
-  transform: translate3d(0, var(--portrait-shift, 0px), 0) scale(var(--portrait-scale, 1));
+  transform: translate3d(0, var(--portrait-shift, 0px), 0) scale(calc(var(--portrait-scale, 1) * var(--intro-camera, 1)));
 }
 .portrait::after {
   content: "";
@@ -59,6 +59,9 @@
   pointer-events: none;
 }
 .hero[data-intro="playing"] .portrait img { filter: saturate(calc(.06 + var(--intro-color, 0) * .94)); }
+.hero[data-intro="waiting"] .portrait { opacity: 0; }
+.hero[data-intro="waiting"] .hero-copy,
+.hero[data-intro="waiting"] .hero-work-link:not(:focus-visible) { opacity: 0; }
 .hero[data-intro="playing"] h1 { opacity: var(--intro-title, 0); }
 .hero[data-intro="playing"] .role,
 .hero[data-intro="playing"] .hero-summary,

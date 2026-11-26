@@ -144,10 +144,10 @@ nav a:hover::after, nav a[aria-current="location"]::after { transform: scaleX(1)
   background: #91a4a3;
 }
 .about-portrait img, .about-portrait span { position: absolute; inset: 0; width: 100%; height: 100%; }
-.about-portrait img { object-fit: cover; object-position: center 31%; transform-origin: 52% 18%; scale: 2.2; }
+.about-portrait img { object-fit: cover; object-position: 53% 29%; transform-origin: 54% 29%; scale: 1.15; }
 .about-portrait span {
-  clip-path: inset(0 0 0 58%);
-  background: repeating-linear-gradient(0deg, #e1fbef00 0 3px, #e1fbef62 4px 5px), #0c9f8e91;
+  clip-path: inset(0 0 0 74%);
+  background: linear-gradient(90deg, transparent, #84d8c83d), repeating-linear-gradient(0deg, transparent 0 4px, #d0fff02e 4px 5px);
   mix-blend-mode: screen;
   pointer-events: none;
 }
@@ -171,9 +171,29 @@ nav a:hover::after, nav a[aria-current="location"]::after { transform: scaleX(1)
 .contact-intro p { margin-block: 1rem 1.15rem; color: var(--soft); line-height: 1.55; }
 .contact-link, .recording-preview a { width: fit-content; color: var(--accent); text-decoration: underline; text-underline-offset: .25em; font-weight: 650; }
 .contact-link { display: inline-flex; min-height: 2.75rem; align-items: center; }
-.contact-portrait { position: relative; aspect-ratio: 4.4; margin-bottom: 1.45rem; overflow: hidden; border: 1px solid var(--scene-rule); border-radius: .3rem; background: #31585d; }
-.contact-portrait::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #0b2026c9, transparent 42%, #4bd3b682); }
-.contact-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 52% 24%; filter: saturate(.48) contrast(1.06); transform-origin: 52% 40%; scale: 2.5; }
+.contact-portrait {
+  --eyes-x: 52.2%;
+  --eyes-y: 26.9%;
+  position: relative;
+  aspect-ratio: 5.2;
+  margin-bottom: 1.45rem;
+  overflow: hidden;
+  border: 1px solid var(--scene-rule);
+  border-radius: .3rem;
+  background: #31585d;
+}
+.contact-portrait::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #0b2026c9, transparent 30% 70%, #113840bf); }
+.contact-portrait img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 760%;
+  max-width: none;
+  height: auto;
+  translate: calc(-1 * var(--eyes-x)) calc(-1 * var(--eyes-y));
+  transform-origin: var(--eyes-x) var(--eyes-y);
+  filter: saturate(.45) contrast(1.08);
+}
 .contact-form { display: grid; gap: 1rem; min-width: 0; padding: clamp(1rem, 2.5vw, 2.1rem); background: #101e25; border: 1px solid var(--scene-rule); border-radius: .5rem; }
 .contact-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
 .contact-form label { display: grid; gap: .45rem; font-weight: 650; }

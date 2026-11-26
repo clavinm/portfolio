@@ -18,7 +18,7 @@
         const ease = "cubic-bezier(.65,0,.35,1)";
         animation = [
           image.animate([{ scale: 1 }, { scale: getComputedStyle(image).scale }], { duration: sweepMs, easing: ease }),
-          field.animate([{ clipPath: "inset(0 0 0 100%)" }, { clipPath: "inset(0 0 0 58%)" }],
+          field.animate([{ clipPath: "inset(0 0 0 100%)" }, { clipPath: getComputedStyle(field).clipPath }],
             { duration: sweepMs, easing: ease })
         ];
       } else {
