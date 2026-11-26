@@ -3,12 +3,11 @@
   inset: 0 0 auto;
   z-index: 3;
   color: var(--light);
-  background: linear-gradient(#091218da, #09121849 80%, transparent);
+  background: linear-gradient(#091218f0, #091218d9);
 }
 .site-header .masthead { border-bottom: 1px solid #d7ece827; }
 .site-header nav a:hover, .site-header nav a[aria-current="location"] { color: var(--accent); }
 .skip-link { color: var(--ink); }
-#about, #contact { scroll-margin-top: 4.25rem; }
 
 .hero {
   position: relative;
