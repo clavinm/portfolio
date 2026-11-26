@@ -15,6 +15,7 @@
   <script src="./portfolio.js" defer></script>
   <script src="./intro.js" defer></script>
   <script src="./sections.js" defer></script>
+  <script src="./contact.js" defer></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -227,7 +228,7 @@
         </ul>
       </div>
       </div>
-      <figure class="about-portrait" data-scene-enter>
+      <figure class="about-portrait">
         <img src="./assets/clavin-750.webp" srcset="./assets/clavin-750.webp 750w, ./assets/clavin-1500.webp 1500w" sizes="(max-width: 760px) 90vw, 45vw" alt="Clavin Moras" loading="lazy" decoding="async">
         <span aria-hidden="true"></span>
       </figure>
@@ -237,8 +238,30 @@
   <footer class="contact" id="contact">
     <div class="shell">
       <div class="contact-main">
-        <h2>Get in touch.</h2>
-        <a class="button button-primary" href="https://www.linkedin.com/in/clavin28">Connect on LinkedIn</a>
+        <div class="contact-intro">
+          <figure class="contact-portrait" aria-hidden="true"><img src="./assets/clavin-750.webp" alt="" loading="lazy" decoding="async"></figure>
+          <h2>Get in touch.</h2>
+          <p>Tell me about your project on LinkedIn.</p>
+          <a class="contact-link" href="https://www.linkedin.com/in/clavin28" target="_blank" rel="noopener noreferrer">Open LinkedIn</a>
+        </div>
+        <form class="contact-form" aria-label="Prepare a LinkedIn message" hidden>
+          <div class="contact-fields">
+            <label>Name <input name="name" autocomplete="name" maxlength="60" required></label>
+            <label>Reply to <input name="reply" autocomplete="off" maxlength="180" placeholder="name@example.com" aria-describedby="contact-reply-hint" required></label>
+          </div>
+          <p id="contact-reply-hint" class="contact-note">Use an email address or a LinkedIn profile URL.</p>
+          <label>Message <textarea name="message" rows="4" maxlength="4000" placeholder="What are you working on?"></textarea></label>
+          <div class="contact-actions" role="group" aria-label="Record a message">
+            <button type="button" data-record="voice">Record voice</button>
+            <button type="button" data-record="video">Record video</button>
+            <button type="button" data-stop hidden>Stop recording</button>
+          </div>
+          <div class="recording-preview" hidden></div>
+          <p class="contact-note">Recordings stay in this browser until downloaded.</p>
+          <button class="button contact-copy" type="submit">Copy message for LinkedIn</button>
+          <p class="contact-status" role="status"></p>
+          <label class="contact-draft" hidden>Message draft <textarea rows="5" readonly></textarea></label>
+        </form>
       </div>
       <div class="footer-line"><span>Clavin Moras</span><a href="#top">Back to top</a></div>
     </div>
