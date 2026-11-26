@@ -77,6 +77,15 @@
 .intro-skip:hover { color: var(--accent); border-color: var(--accent); }
 .intro-progress { display: none; position: absolute; inset: auto auto 0 0; width: 100%; height: 2px; background: var(--accent); transform: scaleX(var(--intro-progress, 0)); transform-origin: left; pointer-events: none; }
 .hero[data-intro="playing"] .intro-progress { display: block; }
+.route-shutter {
+  position: fixed;
+  z-index: 4;
+  inset: var(--nav-height) 0 0;
+  background: linear-gradient(115deg, #05151f 4%, #123b43 80%, #226360);
+  box-shadow: 0 0 2rem #03171a90;
+  border-inline: 2px solid var(--accent);
+  pointer-events: none;
+}
 
 .work-stage {
   position: relative;

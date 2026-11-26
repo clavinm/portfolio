@@ -11,6 +11,8 @@ const closeProject = document.querySelector("#close-project");
 const navigation = [...document.querySelectorAll(".masthead nav a")];
 const pageTitle = document.title;
 const projectLinks = projects.map((project) => project.querySelector(".project-button"));
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const shutter = document.querySelector(".route-shutter");
 const gallery = createGalleryMotion({ list, projects, controls: document.querySelector(".gallery-nav") });
 const cursor = createMotionCursor();
 createHeroTrail();
@@ -49,6 +51,64 @@ for (const button of layouts) {
 function isUnmodifiedClick(event) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
+
+let routeRun = 0;
+let routeAnimation;
+
+async function navigateSection(hash, moveFocus) {
+  const target = document.getElementById(hash.slice(1));
+  if (!target) return;
+  const run = ++routeRun;
+  routeAnimation?.cancel();
+  const animate = !reducedMotion.matches && !document.hidden && location.hash !== hash;
+  const timing = portfolioMotion.route;
+  if (animate) {
+    shutter.hidden = false;
+    routeAnimation = shutter.animate([{ translate: "-102% 0" }, { translate: "0 0" }], {
+      duration: timing.cutMs / timing.speed, easing: "cubic-bezier(.5,0,.85,.8)", fill: "forwards"
+    });
+    await routeAnimation.finished.catch(() => {});
+    if (run !== routeRun) return;
+  }
+
+  if (location.hash !== hash) history.pushState(null, "", hash);
+  renderRoute();
+  document.querySelector(".intro-skip:not([hidden])")?.click();
+  if (hash === "#top") window.scrollTo({ top: 0, behavior: "instant" });
+  else target.scrollIntoView({ block: "start", behavior: "instant" });
+  if (moveFocus) {
+    const heading = target.querySelector("h1, h2");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }
+
+  if (animate && !reducedMotion.matches) {
+    routeAnimation.cancel();
+    routeAnimation = shutter.animate([{ translate: "0 0" }, { translate: "102% 0" }], {
+      duration: (timing.flyThroughMs - timing.cutMs) / timing.speed,
+      easing: "cubic-bezier(.2,.65,.2,1)", fill: "forwards"
+    });
+    await routeAnimation.finished.catch(() => {});
+  }
+  if (run === routeRun) clearRouteMotion();
+}
+
+function clearRouteMotion() {
+  routeRun += 1;
+  routeAnimation?.cancel();
+  shutter.hidden = true;
+}
+
+for (const link of document.querySelectorAll('.site-header a[href^="#"], .hero-work-link, .footer-line a[href="#top"]')) {
+  link.addEventListener("click", (event) => {
+    if (!isUnmodifiedClick(event)) return;
+    event.preventDefault();
+    navigateSection(link.hash, event.detail === 0);
+  });
+}
+reducedMotion.addEventListener("change", () => { if (reducedMotion.matches) routeAnimation?.finish(); });
 
 function renderRoute() {
   const projectIndex = projectLinks.findIndex((link) => link.hash === location.hash);
@@ -125,5 +185,8 @@ dialog.addEventListener("cancel", (event) => {
   event.preventDefault();
   returnToWork();
 });
-window.addEventListener("hashchange", renderRoute);
+window.addEventListener("hashchange", () => {
+  clearRouteMotion();
+  renderRoute();
+});
 renderRoute();
