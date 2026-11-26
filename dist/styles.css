@@ -144,7 +144,7 @@ nav a:hover::after, nav a[aria-current="location"]::after { transform: scaleX(1)
   background: #91a4a3;
 }
 .about-portrait img, .about-portrait span { position: absolute; inset: 0; width: 100%; height: 100%; }
-.about-portrait img { object-fit: cover; object-position: center 31%; transform-origin: 52% 29%; scale: 1.3; }
+.about-portrait img { object-fit: cover; object-position: center 31%; transform-origin: 52% 18%; scale: 2.2; }
 .about-portrait span {
   clip-path: inset(0 0 0 58%);
   background: repeating-linear-gradient(0deg, #e1fbef00 0 3px, #e1fbef62 4px 5px), #0c9f8e91;
@@ -166,14 +166,14 @@ nav a:hover::after, nav a[aria-current="location"]::after { transform: scaleX(1)
 .timeline p { color: var(--muted); line-height: 1.47; margin-top: .25rem; font-size: .94rem; }
 .timeline p + p { margin-top: .5rem; }
 
-.contact { color: var(--light); background: radial-gradient(ellipse at 20% 55%, #164244, transparent 62%), #0b2026; padding-top: clamp(5.4rem, 8vw, 8.5rem); }
+.contact { color: var(--light); background: radial-gradient(ellipse at 20% 55%, #164244, transparent 62%), #0b2026; min-height: 100svh; display: grid; align-content: center; padding-top: clamp(5.4rem, 8vw, 8.5rem); }
 .contact-main { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(2rem, 7vw, 7.5rem); align-items: start; padding-bottom: clamp(2rem, 5vw, 5.5rem); }
 .contact-intro p { margin-block: 1rem 1.15rem; color: var(--soft); line-height: 1.55; }
 .contact-link, .recording-preview a { width: fit-content; color: var(--accent); text-decoration: underline; text-underline-offset: .25em; font-weight: 650; }
 .contact-link { display: inline-flex; min-height: 2.75rem; align-items: center; }
 .contact-portrait { position: relative; aspect-ratio: 4.4; margin-bottom: 1.45rem; overflow: hidden; border: 1px solid var(--scene-rule); border-radius: .3rem; background: #31585d; }
 .contact-portrait::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #0b2026c9, transparent 42%, #4bd3b682); }
-.contact-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 52% 26%; filter: saturate(.48) contrast(1.06); transform-origin: 50% 46%; }
+.contact-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 52% 20%; filter: saturate(.48) contrast(1.06); transform-origin: 52% 40%; scale: 2.5; }
 .contact-form { display: grid; gap: 1rem; min-width: 0; padding: clamp(1rem, 2.5vw, 2.1rem); background: #101e25; border: 1px solid var(--scene-rule); border-radius: .5rem; }
 .contact-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
 .contact-form label { display: grid; gap: .45rem; font-weight: 650; }
@@ -198,7 +198,7 @@ nav a:hover::after, nav a[aria-current="location"]::after { transform: scaleX(1)
 dialog { width: min(96vw, 108rem); max-width: none; height: 93dvh; max-height: none; padding: 0; border: 1px solid var(--scene-rule); border-radius: .75rem; background: var(--scene-dark); color: var(--ink); overscroll-behavior: contain; overflow: hidden auto; }
 dialog::backdrop { background: #061318a8; backdrop-filter: blur(6px); }
 .dialog-inner { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(21rem, 1fr); min-height: 100%; }
-.case-side { min-width: 0; position: sticky; top: 0; align-self: start; min-height: 100%; height: 100%; max-height: 93dvh; overflow: auto; background: var(--paper); padding: clamp(1.25rem, 3vw, 3.25rem); z-index: 2; }
+.case-side { min-width: 0; position: sticky; top: 0; align-self: start; height: calc(93dvh - 2px); overflow: auto; background: var(--paper); padding: clamp(1.25rem, 3vw, 3.25rem); z-index: 2; }
 .case-media { min-width: 0; padding: clamp(1rem, 3vw, 3rem); color: var(--light); }
 .case-note { margin-block: 2rem 16dvh; padding-top: 1.4rem; border-top: 1px solid var(--scene-rule); }
 .case-note p { margin-top: .5rem; color: var(--soft); }

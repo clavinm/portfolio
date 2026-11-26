@@ -17,9 +17,9 @@
         const field = portrait.querySelector("span");
         const ease = "cubic-bezier(.65,0,.35,1)";
         animation = [
-          image.animate([{ scale: 1 }, { scale: 1.3 }], { duration: sweepMs, easing: ease, fill: "forwards" }),
+          image.animate([{ scale: 1 }, { scale: getComputedStyle(image).scale }], { duration: sweepMs, easing: ease }),
           field.animate([{ clipPath: "inset(0 0 0 100%)" }, { clipPath: "inset(0 0 0 58%)" }],
-            { duration: sweepMs, easing: ease, fill: "forwards" })
+            { duration: sweepMs, easing: ease })
         ];
       } else {
         const start = performance.now();

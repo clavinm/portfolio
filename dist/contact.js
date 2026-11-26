@@ -52,7 +52,7 @@
     revealAnimations = [
       portrait.animate([{ clipPath: "inset(34% 46%)" }, { clipPath: "inset(0 0)" }],
         { duration: revealMs, easing: "cubic-bezier(.2,.7,.15,1)" }),
-      portrait.querySelector("img").animate([{ scale: 1.65 }, { scale: 1 }],
+      portrait.querySelector("img").animate([{ scale: 3.6 }, { scale: 2.5 }],
         { duration: revealMs, easing: "cubic-bezier(.2,.7,.15,1)" }),
       form.animate([{ opacity: .25, translate: "0 1.5rem" }, { opacity: 1, translate: "none" }],
         { duration: revealMs, easing: "cubic-bezier(.2,.7,.15,1)" })

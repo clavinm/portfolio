@@ -129,7 +129,11 @@ for (const link of document.querySelectorAll('.site-header a[href^="#"], .hero-w
     navigateSection(link.hash, event.detail === 0);
   });
 }
-reducedMotion.addEventListener("change", () => { if (reducedMotion.matches) routeAnimation?.finish(); });
+reducedMotion.addEventListener("change", () => {
+  if (!reducedMotion.matches) return;
+  routeAnimation?.finish();
+  cancelCaseMotion();
+});
 
 function renderRoute() {
   const projectIndex = projectLinks.findIndex((link) => link.hash === location.hash);
@@ -221,6 +225,7 @@ for (const link of projectLinks) {
 nextProject.addEventListener("click", (event) => {
   if (!isUnmodifiedClick(event)) return;
   event.preventDefault();
+  if (returning) return;
   history.replaceState(history.state, "", nextProject.hash);
   renderRoute();
 });
