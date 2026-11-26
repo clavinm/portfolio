@@ -83,11 +83,9 @@
     return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
   }
 
-  // Ensure clean start at Hero screen unless visiting a specific deep link
-  if (!sessionStorage.getItem("visited_session") || location.hash === "#work" || location.hash === "#portfolio") {
-    if (!location.hash.startsWith("#project/")) {
-      history.replaceState(null, "", "#top");
-    }
+  // Ensure clean start at Hero screen unless visiting a specific deep link or section
+  if (location.hash === "#work" || location.hash === "#portfolio" || (!location.hash && !sessionStorage.getItem("visited_session"))) {
+    history.replaceState(null, "", "#top");
     sessionStorage.setItem("visited_session", "true");
   }
 

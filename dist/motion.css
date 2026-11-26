@@ -696,8 +696,53 @@ html.is-transitioning * {
    ========================================================================== */
 
 .about-screen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
   display: flex;
   justify-content: flex-end;
+  overflow: hidden;
+}
+
+.about-portrait-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100vw - clamp(24rem, 58vw, 68rem));
+  min-width: 40vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #081218;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.about-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+  transform: scale(1.08);
+  filter: brightness(0.95) contrast(1.06) saturate(0.92);
+  transition: transform 1.25s cubic-bezier(0.16, 1, 0.3, 1), filter 1.25s ease;
+  will-change: transform;
+}
+
+html[data-screen="about"] .about-portrait-img {
+  transform: scale(1);
+  filter: brightness(1) contrast(1.04) saturate(0.95);
+}
+
+.about-portrait-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 45% 45%, transparent 55%, rgba(6, 14, 20, 0.6) 100%),
+    linear-gradient(0deg, rgba(6, 14, 20, 0.75) 0%, transparent 22%),
+    linear-gradient(180deg, rgba(6, 14, 20, 0.4) 0%, transparent 18%);
 }
 
 .about-sweep-panel {
@@ -1329,6 +1374,7 @@ html[data-screen="case"] .case-side-panel {
   }
   html[data-screen="case"] .case-side-panel { transform: translateY(0); }
   .about-sweep-panel { width: 100vw; }
+  .about-portrait-stage { width: 100vw; height: 100vh; }
   .about-stats-grid { grid-template-columns: 1fr; }
   .about-pillars { grid-template-columns: 1fr; }
   .composer-grid { grid-template-columns: 1fr; }
