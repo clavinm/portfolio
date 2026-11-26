@@ -1,0 +1,403 @@
+function createGalleryMotion({ list, projects, controls }) {
+  const work = list.closest(".work");
+  const viewport = list.parentElement;
+  const canvas = viewport.querySelector(".gallery-surface");
+  const focusFrame = viewport.querySelector(".gallery-focus");
+  const stage = work.querySelector(".work-stage");
+  const scene = work.querySelector(".gallery-scene");
+  const hero = document.querySelector(".hero");
+  const caption = work.querySelector(".gallery-caption");
+  const captionTitle = caption.querySelector("strong");
+  const captionType = caption.querySelector("span");
+  const hint = work.querySelector(".gallery-hint");
+  const indexLabel = controls.querySelector(".gallery-index");
+  const [previous, next] = controls.querySelectorAll("[data-step]");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const widePointer = matchMedia("(min-width: 761px) and (min-height: 540px) and (pointer: fine)");
+  const touchPointer = matchMedia("(pointer: coarse)");
+
+  let items = [];
+  let frame = 0;
+  let frameTime = 0;
+  let position = 0;
+  let target = 0;
+  let selection = -1;
+  let start = 0;
+  let travel = 0;
+  let cardWidth = 0;
+  let viewWidth = 0;
+  let viewHeight = 0;
+  let heroHeight = 0;
+  let lastHeroProgress = -1;
+  let gesture;
+  let suppressClick = false;
+  let surface;
+  let surfaceReady = false;
+  let settleTimer;
+
+  const clamp = (value, max) => Math.max(0, Math.min(value, max));
+  const animated = () => list.dataset.animated === "true";
+  const pinned = () => work.dataset.pinned === "true";
+  const lastIndex = () => Math.max(0, items.length - 1);
+  const scrollPosition = () => travel ? clamp((window.scrollY - start) / travel, 1) * lastIndex() : 0;
+
+  function requestFrame() {
+    if (!frame) frame = requestAnimationFrame(render);
+  }
+
+  function measure() {
+    start = work.getBoundingClientRect().top + window.scrollY;
+    travel = Math.max(0, work.offsetHeight - stage.offsetHeight);
+    cardWidth = items[0]?.offsetWidth || 0;
+    viewWidth = viewport.clientWidth;
+    viewHeight = viewport.clientHeight;
+    viewport.style.setProperty("--focus-size", `${cardWidth}px`);
+    heroHeight = hero.offsetHeight;
+  }
+
+  function showSelection(index) {
+    if (selection === index) return;
+    selection = index;
+    const selected = items[index];
+    if (!selected) return;
+    captionTitle.textContent = selected.querySelector(".project-caption strong").textContent;
+    captionType.textContent = selected.querySelector(".project-caption small").textContent;
+    indexLabel.textContent = `${index + 1} / ${items.length}`;
+    previous.disabled = index === 0;
+    next.disabled = index === lastIndex();
+  }
+
+  function updateNativeControls() {
+    const max = list.scrollWidth - list.clientWidth;
+    controls.hidden = list.dataset.layout !== "strip" || max < 2;
+    previous.disabled = list.scrollLeft < 2;
+    next.disabled = list.scrollLeft > max - 2;
+  }
+
+  function drawStrip(movement = 0) {
+    const step = cardWidth * 1.01 + 14;
+    const panels = [];
+    const useSurface = surfaceReady && animated();
+    items.forEach((item, index) => {
+      let offset = index - position;
+      if (items.length >= 3) offset -= Math.round(offset / items.length) * items.length;
+      const distance = Math.abs(offset);
+      const x = offset * step;
+      panels.push({ id: item.id, x });
+      if (useSurface) {
+        const lateral = Math.abs(x) * 2 / Math.max(1, viewWidth);
+        const edge = clamp((lateral - .18) / .94, 1);
+        const curve = edge * edge * (3 - 2 * edge);
+        const flare = 1 + (viewWidth <= 760 ? .24 : .58) * curve * curve;
+        const shift = Math.sign(x) * .017 * viewWidth * curve;
+        item.style.setProperty("--panel-transform", `translate3d(calc(-50% + ${x + shift}px), -50%, 0) scaleY(${flare})`);
+        item.style.setProperty("--panel-events", distance > 2.35 ? "none" : "auto");
+        return;
+      }
+      const y = distance * distance * 5;
+      const z = -distance * 76;
+      const angle = Math.max(-47, Math.min(47, offset * -23));
+      const scale = 1 - distance * .038;
+      item.style.setProperty("--panel-transform", `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) rotateY(${angle}deg) rotateZ(${offset * 1.8}deg) scale(${scale})`);
+      item.style.setProperty("--panel-layer", String(100 - Math.round(distance * 20)));
+      item.style.setProperty("--panel-opacity", String(Math.max(.3, 1 - distance * .18)));
+      item.style.setProperty("--panel-shade", String(Math.min(.32, distance * .15)));
+      item.style.setProperty("--panel-focus", String(Math.max(0, 1 - distance * 2.1)));
+      item.style.setProperty("--panel-events", distance > 1.85 ? "none" : "auto");
+    });
+    if (useSurface) {
+      surface.draw(panels, viewWidth, viewHeight, cardWidth, movement);
+      focusFrame.style.setProperty("--focus-level", String(1 - Math.abs(position - Math.round(position)) * .7));
+    }
+    scene.style.setProperty("--scene-shift", `${(position - lastIndex() / 2) * -6}px`);
+    showSelection(Math.round(position));
+  }
+
+  function foldGrid() {
+    const area = viewport.getBoundingClientRect();
+    if (area.bottom < 0 || area.top > window.innerHeight) return;
+    const top = document.querySelector(".site-header").offsetHeight;
+    for (const item of items) {
+      const rect = item.getBoundingClientRect();
+      const foldDepth = Math.min(140, rect.height * .48);
+      const outgoing = 1 - clamp((rect.bottom - top) / foldDepth, 1);
+      const incoming = 1 - clamp((window.innerHeight - rect.top) / foldDepth, 1);
+      const amount = Math.max(outgoing, incoming);
+      item.style.setProperty("--grid-fold", String(amount));
+      item.style.setProperty("--grid-angle", `${amount * (outgoing > incoming ? 72 : -44)}deg`);
+      item.style.setProperty("--grid-origin", outgoing > incoming ? "bottom" : "top");
+    }
+  }
+
+  function render(now) {
+    frame = 0;
+    if (!reduceMotion.matches) {
+      const progress = clamp(window.scrollY / Math.max(1, heroHeight), 1);
+      if (progress !== lastHeroProgress) {
+        lastHeroProgress = progress;
+        hero.style.setProperty("--portrait-shift", `${progress * 38}px`);
+        hero.style.setProperty("--portrait-scale", String(1 + progress * .07));
+        hero.style.setProperty("--copy-shift", `${progress * 44}px`);
+        hero.style.setProperty("--hero-opacity", String(1 - progress * .68));
+      }
+    }
+    if (!animated()) {
+      if (list.dataset.folding === "true") foldGrid();
+      return;
+    }
+    if (pinned()) target = scrollPosition();
+
+    const elapsed = frameTime ? Math.min(now - frameTime, 40) : 16;
+    frameTime = now;
+    const difference = target - position;
+    const response = gesture?.active ? 27 : 75;
+    position = Math.abs(difference) < .001 ? target : position + difference * (1 - Math.exp(-elapsed / response));
+    drawStrip(difference);
+    if (position !== target) requestFrame();
+    else frameTime = 0;
+  }
+
+  function showSurface() {
+    const show = surfaceReady && animated();
+    viewport.dataset.surface = String(show);
+    canvas.hidden = !show;
+    focusFrame.hidden = !show;
+  }
+
+  function goTo(index, behavior = "smooth") {
+    target = clamp(index, lastIndex());
+    if (pinned() && travel > 0 && lastIndex() > 0) {
+      window.scrollTo({ top: start + travel * target / lastIndex(), behavior });
+    }
+    if (behavior === "instant") position = target;
+    requestFrame();
+  }
+
+  function refresh({ reset = false } = {}) {
+    const wasPinned = pinned();
+    const bounds = work.getBoundingClientRect();
+    const withinWork = bounds.top <= 4 && bounds.bottom > 80;
+    const strip = list.dataset.layout === "strip";
+    const enhanced = strip && !reduceMotion.matches;
+    items = projects.filter((project) => !project.hidden);
+    const usePin = enhanced && widePointer.matches && items.length > 1;
+    list.dataset.animated = String(enhanced);
+    list.dataset.folding = String(!strip && !reduceMotion.matches);
+    work.dataset.pinned = String(usePin);
+    work.style.setProperty("--gallery-travel", `${lastIndex() * Math.min(440, window.innerHeight * .48)}px`);
+    caption.hidden = !enhanced;
+    hint.hidden = !enhanced || items.length < 2;
+    hint.textContent = usePin ? "Scroll or drag" : touchPointer.matches ? "Swipe to browse" : "Drag to browse";
+    indexLabel.hidden = !enhanced || items.length < 2;
+    if (reset) list.scrollTo({ left: 0, behavior: "instant" });
+    if (enhanced && surface === undefined) {
+      surface = typeof projectTextureImages === "undefined" ? null : createProjectSurface(canvas, (ready) => {
+        surfaceReady = ready;
+        showSurface();
+        requestFrame();
+      });
+    }
+    showSurface();
+    measure();
+    if (reset && withinWork && (wasPinned || usePin)) {
+      window.scrollTo({ top: start, behavior: "instant" });
+    }
+    if (enhanced) {
+      selection = -1;
+      controls.hidden = items.length < 2;
+      position = pinned() ? scrollPosition() : clamp(reset ? 0 : target, lastIndex());
+      target = position;
+      drawStrip();
+    } else {
+      scene.style.removeProperty("--scene-shift");
+      updateNativeControls();
+    }
+    requestFrame();
+  }
+
+  controls.addEventListener("click", (event) => {
+    const control = event.target.closest("[data-step]");
+    if (!control || control.disabled) return;
+    const delta = Number(control.dataset.step);
+    if (animated()) {
+      goTo(Math.round(target) + delta);
+      return;
+    }
+    const width = items[0].getBoundingClientRect().width;
+    const gap = parseFloat(getComputedStyle(list).columnGap);
+    list.scrollBy({ left: delta * (width + gap) });
+  });
+
+  list.addEventListener("focusin", (event) => {
+    const link = event.target.closest(".project-button");
+    if (!animated() || !link?.matches(":focus-visible")) return;
+    const index = items.indexOf(link.closest(".project"));
+    if (index !== -1 && index !== selection) goTo(index, "instant");
+  });
+
+  list.addEventListener("keydown", (event) => {
+    if (!animated() || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    const index = clamp(Math.round(target) + (event.key === "ArrowLeft" ? -1 : 1), lastIndex());
+    items[index]?.querySelector(".project-button").focus({ preventScroll: true });
+  });
+
+  list.addEventListener("wheel", (event) => {
+    if (!animated() || lastIndex() === 0 || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? cardWidth : 1;
+    goTo(target + event.deltaX * unit / cardWidth, pinned() ? "instant" : "auto");
+  }, { passive: false });
+
+  work.addEventListener("wheel", (event) => {
+    if (!pinned() || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      if (!pinned() || gesture?.active || document.querySelector("dialog[open]")) return;
+      if (window.scrollY <= start + 8 || window.scrollY >= start + travel - 8) return;
+      const index = scrollPosition();
+      if (Math.abs(index - Math.round(index)) > .025) goTo(Math.round(index));
+    }, 190);
+  }, { passive: true });
+
+  list.addEventListener("pointerdown", (event) => {
+    if (!animated() || lastIndex() === 0 || !event.isPrimary || event.button !== 0) return;
+    suppressClick = false;
+    gesture = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      lastX: event.clientX,
+      time: event.timeStamp,
+      velocity: 0,
+      position: target,
+      active: false
+    };
+  });
+  list.addEventListener("dragstart", (event) => {
+    if (animated()) event.preventDefault();
+  });
+
+  list.addEventListener("pointermove", (event) => {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    const horizontal = event.clientX - gesture.x;
+    const vertical = event.clientY - gesture.y;
+    if (!gesture.active) {
+      if (Math.abs(vertical) > 9 && Math.abs(vertical) > Math.abs(horizontal)) {
+        gesture = undefined;
+        return;
+      }
+      if (Math.abs(horizontal) < 9) return;
+      gesture.active = true;
+      suppressClick = true;
+      work.dataset.dragging = "true";
+      list.setPointerCapture(event.pointerId);
+    }
+    const elapsed = Math.max(1, event.timeStamp - gesture.time);
+    const velocity = (event.clientX - gesture.lastX) / elapsed;
+    gesture.velocity = Math.max(-1.5, Math.min(1.5, velocity));
+    gesture.time = event.timeStamp;
+    gesture.lastX = event.clientX;
+    if (event.cancelable) event.preventDefault();
+    goTo(gesture.position - horizontal / (cardWidth * .84), pinned() ? "instant" : "auto");
+  });
+
+  function endGesture(event) {
+    if (!gesture || event.pointerId !== gesture.id) return;
+    if (gesture.active) {
+      const recent = event.timeStamp - gesture.time < 100 && event.type === "pointerup";
+      const throwDistance = recent ? gesture.velocity * 100 / cardWidth : 0;
+      goTo(Math.round(target - throwDistance));
+      delete work.dataset.dragging;
+    }
+    gesture = undefined;
+  }
+
+  window.addEventListener("pointerup", endGesture);
+  window.addEventListener("pointercancel", endGesture);
+  list.addEventListener("lostpointercapture", (event) => {
+    if (event.target === list) endGesture(event);
+  });
+  list.addEventListener("click", (event) => {
+    if (!suppressClick || event.detail === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClick = false;
+  }, true);
+  list.addEventListener("scroll", () => {
+    if (!animated()) updateNativeControls();
+  }, { passive: true });
+  window.addEventListener("scroll", requestFrame, { passive: true });
+  window.addEventListener("resize", () => refresh());
+  reduceMotion.addEventListener("change", () => refresh());
+  widePointer.addEventListener("change", () => refresh());
+  refresh();
+
+  return { refresh };
+}
+
+function createMotionCursor() {
+  const cursor = document.querySelector(".motion-cursor");
+  const label = cursor.querySelector("span");
+  const root = document.documentElement;
+  const enabled = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+  let point;
+  let x = 0;
+  let y = 0;
+  let frame = 0;
+
+  function hide() {
+    delete cursor.dataset.visible;
+    delete cursor.dataset.pressed;
+    delete root.dataset.galleryPointer;
+    point = undefined;
+  }
+
+  function draw() {
+    frame = 0;
+    if (!point) return;
+    x += (point.x - x) * .36;
+    y += (point.y - y) * .36;
+    cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    if (Math.abs(point.x - x) + Math.abs(point.y - y) > .35) frame = requestAnimationFrame(draw);
+  }
+
+  function updateMode(target) {
+    const gallery = target?.closest('.project-list[data-animated="true"]');
+    const dragging = document.querySelector('.work[data-dragging="true"]');
+    if (document.querySelector("dialog[open]") || (!gallery && !target?.closest(".hero, .site-header, .work-stage"))) {
+      hide();
+      return;
+    }
+    const mode = dragging ? "drag" : gallery && target.closest(".project-button") ? "open"
+      : gallery ? "drag" : target.closest("a, button") ? "interactive" : "default";
+    cursor.dataset.visible = "true";
+    cursor.dataset.mode = mode;
+    label.textContent = mode === "open" ? "Open" : mode === "drag" ? "Drag" : "";
+    if (gallery || dragging) root.dataset.galleryPointer = "true";
+    else delete root.dataset.galleryPointer;
+  }
+
+  window.addEventListener("pointermove", (event) => {
+    if (!enabled.matches || event.pointerType !== "mouse") return;
+    if (!point) {
+      x = event.clientX;
+      y = event.clientY;
+    }
+    point = { x: event.clientX, y: event.clientY };
+    updateMode(event.target);
+    if (!frame) frame = requestAnimationFrame(draw);
+  });
+  window.addEventListener("pointerdown", () => {
+    if (point) cursor.dataset.pressed = "true";
+  });
+  window.addEventListener("pointerup", () => { delete cursor.dataset.pressed; });
+  window.addEventListener("pointerout", (event) => {
+    if (!event.relatedTarget) hide();
+  });
+  window.addEventListener("keydown", hide);
+  window.addEventListener("blur", hide);
+  window.addEventListener("hashchange", hide);
+  enabled.addEventListener("change", hide);
+  return { hide };
+}

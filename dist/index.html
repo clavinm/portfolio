@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Clavin Moras is a software developer working across mobile apps, web applications, and AI tools.">
+  <meta name="theme-color" content="#10181e">
+  <title>Clavin Moras | Software Developer</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./motion.css">
+  <script src="./assets/project-textures.js" defer></script>
+  <script src="./project-surface.js" defer></script>
+  <script src="./motion.js" defer></script>
+  <script src="./portfolio.js" defer></script>
+  <script src="./intro.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell masthead">
+      <a class="wordmark" href="#top" aria-label="Clavin Moras, home"><span aria-hidden="true">cm<span class="mark-period">.</span></span></a>
+      <nav aria-label="Main navigation">
+        <a href="#work">Work</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <figure class="portrait">
+        <img src="./assets/clavin-studio.webp" alt="Portrait of Clavin Moras seated in a studio" width="1774" height="887" fetchpriority="high">
+      </figure>
+      <canvas class="intro-surface" aria-hidden="true" hidden></canvas>
+      <div class="hero-copy shell">
+        <p class="role">Software developer</p>
+        <h1 id="hero-title"><span class="title-word">Clavin<span class="title-baseline" aria-hidden="true"></span></span><br><span class="title-word">Moras<span class="hero-period">.</span><span class="title-baseline" aria-hidden="true"></span></span></h1>
+        <p class="hero-summary">I build mobile apps, web products, and AI tools.</p>
+      </div>
+      <div class="hero-bottom shell">
+        <a class="hero-work-link" href="#work"><span class="scroll-indicator" aria-hidden="true"></span>Explore my work</a>
+        <button class="intro-skip" type="button" hidden>Skip intro</button>
+      </div>
+    </section>
+
+    <section class="work" id="work" aria-labelledby="work-title">
+      <div class="work-stage">
+        <div class="gallery-scene" aria-hidden="true"></div>
+        <div class="work-heading shell">
+          <div>
+            <h2 id="work-title">Selected work</h2>
+            <p>Sample projects in mobile, web, and AI.</p>
+          </div>
+          <div class="view-options" role="group" aria-label="Gallery layout">
+            <button type="button" data-view="strip" aria-pressed="true"><span class="icon-strip" aria-hidden="true"></span>Strip</button>
+            <button type="button" data-view="grid" aria-pressed="false"><span class="icon-grid" aria-hidden="true"></span>Grid</button>
+          </div>
+        </div>
+
+        <div class="work-toolbar shell">
+          <div class="filters" role="group" aria-label="Filter projects">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="mobile" aria-pressed="false">Mobile</button>
+            <button type="button" data-filter="web" aria-pressed="false">Web</button>
+            <button type="button" data-filter="ai" aria-pressed="false">AI</button>
+          </div>
+        </div>
+        <p id="project-count" class="visually-hidden" role="status">5 projects</p>
+
+        <div class="gallery-viewport">
+        <ul class="project-list" id="projects" data-layout="strip" aria-label="Projects">
+          <li class="project" data-category="mobile" id="campus">
+            <a class="project-button" href="#project/campus" aria-haspopup="dialog" aria-label="Open Campus Pocket project details">
+              <div class="project-art campus-art" aria-hidden="true">
+                <div class="phone">
+                  <div class="phone-speaker"></div>
+                  <div class="app-top"><span>Campus<br>Pocket</span><span class="app-avatar">S</span></div>
+                  <div class="app-highlight"><small>Up next</small><strong>Data structures</strong><small>10:30 AM · Room 204</small></div>
+                  <div class="phone-list"><span>Attendance</span><span>Fee receipts</span><span>Leave requests</span></div>
+                </div>
+              </div>
+              <span class="project-caption"><span><strong>Campus Pocket</strong><small>Mobile app · Concept</small></span><span class="project-open" aria-hidden="true">+</span></span>
+            </a>
+            <template class="project-details">
+              <p class="dialog-category">Mobile app concept</p>
+              <h2 id="project-title">Campus Pocket</h2>
+              <p>A student app concept that brings class schedules, leave requests, and fee receipts into one place.</p>
+              <h3>What it explores</h3>
+              <p>A single Flutter interface for routine student tasks, with navigation that keeps the next class and recent receipts within reach.</p>
+              <ul class="tags" aria-label="Proposed technologies"><li>Flutter</li><li>BLoC</li><li>REST APIs</li></ul>
+            </template>
+          </li>
+
+          <li class="project" data-category="web" id="slotwise">
+            <a class="project-button" href="#project/slotwise" aria-haspopup="dialog" aria-label="Open Slotwise project details">
+              <div class="project-art slot-art" aria-hidden="true">
+                <div class="schedule">
+                  <div class="schedule-top"><strong>slotwise.</strong><span>Weekly schedule</span></div>
+                  <div class="schedule-body">
+                    <div class="schedule-time"><span>09:00</span><span>10:00</span><span>11:00</span><span>12:00</span></div>
+                    <div class="schedule-days">
+                      <div><b>Mon</b><span>Check-in</span></div>
+                      <div><b>Tue</b><span>Follow-up</span></div>
+                      <div><b>Wed</b><span>Open slot</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <span class="project-caption"><span><strong>Slotwise</strong><small>Web app · Concept</small></span><span class="project-open" aria-hidden="true">+</span></span>
+            </a>
+            <template class="project-details">
+              <p class="dialog-category">Web app concept</p>
+              <h2 id="project-title">Slotwise</h2>
+              <p>An appointment dashboard concept for small clinics, built around a weekly calendar and a quick view of available time slots.</p>
+              <h3>What it explores</h3>
+              <p>How a clinic team could book and reschedule visits from the same screen, with a read-only schedule available when the connection drops.</p>
+              <ul class="tags" aria-label="Proposed technologies"><li>React</li><li>TypeScript</li><li>PWA</li></ul>
+            </template>
+          </li>
+
+          <li class="project" data-category="ai" id="ledger-lens">
+            <a class="project-button" href="#project/ledger-lens" aria-haspopup="dialog" aria-label="Open Ledger Lens project details">
+              <div class="project-art ledger-art" aria-hidden="true">
+                <div class="ledger">
+                  <div class="ledger-top"><strong>Ledger Lens</strong><span>Planning</span></div>
+                  <div class="ledger-chart"><span style="--bar: 40%"></span><span style="--bar: 57%"></span><span style="--bar: 47%"></span><span style="--bar: 73%"></span><span style="--bar: 61%"></span><span style="--bar: 88%"></span></div>
+                  <div class="ledger-note"><b>Ask your budget</b><span>What changed this month?</span></div>
+                </div>
+              </div>
+              <span class="project-caption"><span><strong>Ledger Lens</strong><small>AI tool · Concept</small></span><span class="project-open" aria-hidden="true">+</span></span>
+            </a>
+            <template class="project-details">
+              <p class="dialog-category">AI tool concept</p>
+              <h2 id="project-title">Ledger Lens</h2>
+              <p>A budget planning concept with a chat interface for comparing monthly expenses and asking follow-up questions.</p>
+              <h3>What it explores</h3>
+              <p>An assistant that retrieves the budget entries behind each answer and streams a plain-language explanation alongside the chart.</p>
+              <ul class="tags" aria-label="Proposed technologies"><li>Python</li><li>FastAPI</li><li>LangGraph</li><li>RAG</li></ul>
+            </template>
+          </li>
+
+          <li class="project" data-category="mobile" id="fieldkit">
+            <a class="project-button" href="#project/fieldkit" aria-haspopup="dialog" aria-label="Open FieldKit project details">
+              <div class="project-art field-art" aria-hidden="true">
+                <div class="field-phone">
+                  <div class="field-map"><span></span><span></span><span></span></div>
+                  <div class="field-card"><small>Saved route</small><strong>Ridge Loop</strong><small>8.4 km · Offline map ready</small></div>
+                </div>
+                <div class="field-brand"><strong>FieldKit</strong><span>Trail maps for mobile</span></div>
+              </div>
+              <span class="project-caption"><span><strong>FieldKit</strong><small>Mobile app · Concept</small></span><span class="project-open" aria-hidden="true">+</span></span>
+            </a>
+            <template class="project-details">
+              <p class="dialog-category">Mobile app concept</p>
+              <h2 id="project-title">FieldKit</h2>
+              <p>A hiking app concept for saving routes and viewing trail notes when mobile coverage drops.</p>
+              <h3>What it explores</h3>
+              <p>How offline maps, simple distance markers, and saved waypoints could fit together on a small screen.</p>
+              <ul class="tags" aria-label="Proposed technologies"><li>Flutter</li><li>MapLibre</li><li>SQLite</li></ul>
+            </template>
+          </li>
+
+          <li class="project" data-category="web" id="release-room">
+            <a class="project-button" href="#project/release-room" aria-haspopup="dialog" aria-label="Open Release Room project details">
+              <div class="project-art release-art" aria-hidden="true">
+                <div class="release-window">
+                  <div class="release-title"><strong>Release Room</strong><span>v2.4.0</span></div>
+                  <div class="release-summary"><span>Release checklist</span><strong>3 of 4 complete</strong></div>
+                  <div class="release-bar"></div>
+                  <div class="release-list"><span>Build verified</span><span>Store assets reviewed</span><span>Rollout scheduled</span></div>
+                </div>
+              </div>
+              <span class="project-caption"><span><strong>Release Room</strong><small>Web app · Concept</small></span><span class="project-open" aria-hidden="true">+</span></span>
+            </a>
+            <template class="project-details">
+              <p class="dialog-category">Web app concept</p>
+              <h2 id="project-title">Release Room</h2>
+              <p>A dashboard concept for tracking app-store releases across related mobile apps.</p>
+              <h3>What it explores</h3>
+              <p>A shared checklist for reviewing builds and store assets before scheduling a rollout.</p>
+              <ul class="tags" aria-label="Proposed technologies"><li>React</li><li>TypeScript</li><li>Node.js</li></ul>
+            </template>
+          </li>
+        </ul>
+        <canvas class="gallery-surface" aria-hidden="true" hidden></canvas>
+        <span class="gallery-focus" aria-hidden="true" hidden></span>
+        </div>
+
+        <div class="gallery-footer shell">
+          <div class="gallery-caption" aria-hidden="true" hidden><strong></strong><span></span></div>
+          <p class="gallery-hint" hidden></p>
+          <div class="gallery-nav" role="group" aria-label="Browse project strip">
+            <button type="button" data-step="-1" aria-label="Previous project"><span aria-hidden="true">‹</span></button>
+            <span class="gallery-index" aria-hidden="true" hidden></span>
+            <button type="button" data-step="1" aria-label="Next project"><span aria-hidden="true">›</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="about shell" id="about" aria-labelledby="about-title">
+      <div class="about-intro">
+        <h2 id="about-title">About me</h2>
+        <p class="about-lead">I develop mobile and web apps and lead their release, from code reviews through app-store rollout.</p>
+        <p class="about-body">At Parrophins, I’ve worked on student and staff apps used across more than 60 institutions, including sign-in, leave requests, and fee payments. I also built BudgetAI’s Python assistant for budget planning and conversation.</p>
+        <ul class="tags" aria-label="Core technologies"><li>Flutter</li><li>React</li><li>TypeScript</li><li>Node.js</li><li>PHP</li><li>Python</li><li>FastAPI</li><li>LangGraph</li></ul>
+      </div>
+
+      <div class="experience">
+        <h3>Experience</h3>
+        <ul class="timeline">
+          <li><span class="dates">Aug 2024 – Present</span><div><h4>Mobile &amp; Web Application Developer, Team Lead</h4><p>Parrophins Private Limited</p><p>Led code reviews and app releases. Built Flutter features, payment integrations, and a budgeting assistant with retrieval and streaming.</p></div></li>
+          <li><span class="dates">May – Jul 2024</span><div><h4>Software Development Intern</h4><p>Exelon Circuits Pvt. Ltd.</p><p>Developed an appointment management web app with time-slot scheduling and offline support.</p></div></li>
+          <li><span class="dates">Nov – Dec 2023</span><div><h4>Web Development Intern</h4><p>St. Joseph Engineering College</p><p>Worked on attendance and internal marks modules with React, Node.js, and MongoDB.</p></div></li>
+        </ul>
+        <h3>Education</h3>
+        <ul class="timeline">
+          <li><span class="dates">2022 – 2024</span><div><h4>Master of Computer Applications</h4><p>St. Joseph Engineering College</p></div></li>
+          <li><span class="dates">2019 – 2022</span><div><h4>Bachelor of Computer Applications</h4><p>St. Aloysius College</p></div></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="contact" id="contact">
+    <div class="shell">
+      <div class="contact-main">
+        <h2>Get in touch.</h2>
+        <a class="button button-primary" href="https://www.linkedin.com/in/clavin28">Connect on LinkedIn</a>
+      </div>
+      <div class="footer-line"><span>Clavin Moras</span><a href="#top">Back to top</a></div>
+    </div>
+  </footer>
+
+  <dialog id="project-dialog" aria-labelledby="project-title">
+    <div class="dialog-inner">
+      <div class="dialog-actions"><button type="button" id="close-project" autofocus>Close</button></div>
+      <div id="dialog-preview"></div>
+      <div id="dialog-content"></div>
+      <a class="dialog-next" id="next-project"><span>Next project</span> <strong></strong></a>
+    </div>
+  </dialog>
+  <div class="motion-cursor" aria-hidden="true"><span></span></div>
+</body>
+</html>
