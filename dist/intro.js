@@ -81,7 +81,7 @@ function createIntroSurface(canvas, title, heroBounds) {
       float titleGlint = texture2D(uTitle, uv + titleDistort + vec2(.002, -.002) * titleMelt).a * titleMelt * .55;
       float handoff = 1.0 - smoothstep(.90, .995, phase);
       float titleAlpha = (titleSample + titleGlint) * titleIn * handoff;
-      vec3 titleColor = mix(vec3(.96, .98, .97), vec3(.96, .84, .45), titleMelt * .85);
+      vec3 titleColor = mix(vec3(.94, .81, .41), vec3(.98, .89, .52), titleMelt * .85);
 
       // Composite typography and particle field
       float textAlpha = max(openAlpha, titleAlpha);
@@ -162,20 +162,24 @@ function createIntroSurface(canvas, title, heroBounds) {
   }
 
   // 1. Render uOpening: Single-line opening name on the left ("Clavin Moras")
-  // Matching Piven Ilya in starting.mov: left-aligned, baseline around 36% height
-  const openingSize = Math.max(34, Math.min(68, width * 0.052, fontSize * 0.58));
-  ink.font = `${style.fontWeight} ${openingSize}px ${style.fontFamily}`;
-  if ("letterSpacing" in ink) ink.letterSpacing = `${openingSize * -0.04}px`;
-  const openBaseY = Math.min(baseline(words[0]), height * 0.42);
-  ink.fillText("Clavin Moras", leftPos, openBaseY);
+  // Matching Piven Ilya in starting.mov: left-aligned, baseline around 44% height
+  const openingSize = Math.max(34, Math.min(64, width * 0.046));
+  ink.font = `600 ${openingSize}px ${style.fontFamily}`;
+  if ("letterSpacing" in ink) ink.letterSpacing = `${openingSize * -0.03}px`;
+  const openBaseY = height * 0.44;
+  const openBaseX = Math.max(48, width * 0.075);
+  ink.fillText("Clavin Moras", openBaseX, openBaseY);
   const openingTexture = upload(0, "uOpening");
 
-  // 2. Render uTitle: Final two-line title in its exact DOM layout ("Clavin" / "Moras.")
+  // 2. Render uTitle: Final split title in its exact DOM layout ("Mobile & Web" on left, "Developer" on right)
   ink.clearRect(0, 0, width, height);
-  ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  if ("letterSpacing" in ink) ink.letterSpacing = style.letterSpacing;
   for (const word of words) {
-    ink.fillText(word.textContent.trim(), word.getBoundingClientRect().left - left, baseline(word));
+    const wStyle = getComputedStyle(word);
+    ink.font = `${wStyle.fontWeight} ${wStyle.fontSize} ${wStyle.fontFamily}`;
+    if ("letterSpacing" in ink) ink.letterSpacing = wStyle.letterSpacing;
+    const wRect = word.getBoundingClientRect();
+    const wBase = word.querySelector(".title-baseline")?.getBoundingClientRect().bottom - top || (wRect.bottom - top);
+    ink.fillText(word.textContent.trim(), wRect.left - left, wBase);
   }
   const titleTexture = upload(1, "uTitle");
 

@@ -106,7 +106,7 @@
     const html = document.documentElement;
     const heroScreen = document.querySelector(".hero-screen");
     const workScreen = document.querySelector(".work-screen");
-    const heroCopy = heroScreen?.querySelector(".hero-copy");
+    const heroCopy = heroScreen?.querySelector(".hero-stage-title, .hero-copy");
     const heroBottom = heroScreen?.querySelector(".hero-bottom");
     const galleryViewport = workScreen?.querySelector(".gallery-viewport");
     const portfolioBar = workScreen?.querySelector(".portfolio-bar, .work-toolbar, .work-heading");

@@ -34,23 +34,19 @@ html[data-intro="playing"] .site-header {
   pointer-events: none;
 }
 
-html[data-intro="waiting"] .hero-copy,
+html[data-intro="waiting"] .hero-stage-title,
 html[data-intro="waiting"] .hero-bottom,
-.hero-screen[data-intro="waiting"] .hero-copy,
+.hero-screen[data-intro="waiting"] .hero-stage-title,
 .hero-screen[data-intro="waiting"] .hero-bottom {
   opacity: 0 !important;
 }
 
-.hero-screen[data-intro="playing"] h1,
-html[data-intro="playing"] .hero-screen h1 {
+.hero-screen[data-intro="playing"] .hero-stage-title,
+html[data-intro="playing"] .hero-screen .hero-stage-title {
   opacity: var(--intro-title, 0);
 }
 
-.hero-screen[data-intro="playing"] .role,
-.hero-screen[data-intro="playing"] .hero-summary,
 .hero-screen[data-intro="playing"] .hero-bottom,
-html[data-intro="playing"] .hero-screen .role,
-html[data-intro="playing"] .hero-screen .hero-summary,
 html[data-intro="playing"] .hero-screen .hero-bottom {
   opacity: var(--intro-details, 0);
 }
@@ -250,9 +246,13 @@ html.is-transitioning * {
    ========================================================================== */
 
 .hero-screen {
-  display: grid;
+  position: relative;
+  display: flex;
   align-items: center;
-  padding-block: 6.5rem 7.5rem;
+  justify-content: center;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
   color: var(--light);
 }
 
@@ -265,25 +265,38 @@ html.is-transitioning * {
   pointer-events: none;
 }
 
-.hero-copy {
+/* Iconic split stage headline matching starting.mov and test.mov */
+.hero-stage-title {
   position: relative;
   z-index: 3;
-}
-
-.role {
-  color: var(--accent);
-  font-size: clamp(1rem, 1.6vw, 1.25rem);
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  margin-bottom: 1.1rem;
-}
-
-.hero-copy h1 {
-  font-size: clamp(5rem, 11vw, 11.5rem);
-  line-height: .84;
-  letter-spacing: -.075em;
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-inline: clamp(1.5rem, 4vw, 4.5rem);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  font-family: inherit;
+  font-size: clamp(3rem, 6.8vw, 7.8rem);
   font-weight: 700;
-  margin-left: -.04em;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: #efcf69; /* Warm golden liquid amber from starting.mov */
+  text-shadow: 0 4px 35px rgba(0, 0, 0, 0.5);
+}
+
+.hero-title-left {
+  display: inline-flex;
+  align-items: baseline;
+  text-align: left;
+}
+
+.hero-title-right {
+  display: inline-flex;
+  align-items: baseline;
+  text-align: right;
+  margin-left: auto;
 }
 
 .title-baseline {
@@ -294,40 +307,46 @@ html.is-transitioning * {
   pointer-events: none;
 }
 
-.hero-summary {
-  max-width: 22rem;
-  margin-top: clamp(1.25rem, 2.7vw, 2.15rem);
-  color: #e2ebeb;
-  font-size: clamp(1.05rem, 1.5vw, 1.3rem);
-  line-height: 1.45;
-}
-
 .hero-bottom {
   position: absolute;
   z-index: 3;
-  inset: auto 0 clamp(1.5rem, 5svh, 3.5rem);
+  inset: auto 0 clamp(1.5rem, 3.5svh, 2.8rem);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  justify-content: center;
+  pointer-events: none;
 }
 
-.hero-work-link {
+.hero-scroll-prompt {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  padding-block: .4rem;
-  gap: .85rem;
-  font-size: 1rem;
-  font-weight: 650;
-  color: var(--light);
+  gap: 0.45rem;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: clamp(0.78rem, 0.95vw, 0.88rem);
+  font-weight: 450;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  pointer-events: auto;
   transition: color 0.2s ease;
 }
 
-.hero-work-link:hover { color: var(--accent); }
+.hero-scroll-prompt:hover {
+  color: #ffffff;
+}
 
-.scroll-indicator {
-  display: grid;
-  place-items: center;
+.scroll-dash {
+  display: block;
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.45);
+  animation: scrollPulse 2s ease-in-out infinite;
+}
+
+@keyframes scrollPulse {
+  0%, 100% { opacity: 0.3; transform: scaleY(0.7); }
+  50% { opacity: 0.9; transform: scaleY(1.2); }
+}
   width: 1.75rem;
   height: 1.75rem;
   border: 1px solid rgba(211, 230, 232, 0.6);
