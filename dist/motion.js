@@ -176,7 +176,7 @@ function createGalleryMotion({ list, projects, controls }) {
     const show = surfaceReady && animated();
     viewport.dataset.surface = String(show);
     canvas.hidden = !show;
-    focusFrame.hidden = !show;
+    focusFrame.hidden = !animated();
   }
 
   function goTo(index, instant = false) {
@@ -207,6 +207,7 @@ function createGalleryMotion({ list, projects, controls }) {
 
     list.dataset.animated = String(enhanced);
     list.dataset.folding = String(!strip && !reduceMotion.matches);
+    focusFrame.hidden = !enhanced;
     caption.hidden = !enhanced;
     hint.hidden = !enhanced || items.length < 2;
     hint.textContent = touchPointer.matches ? "Swipe to browse" : "Scroll or drag to browse";

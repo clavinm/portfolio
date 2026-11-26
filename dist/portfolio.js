@@ -109,8 +109,7 @@
     const heroCopy = heroScreen?.querySelector(".hero-copy");
     const heroBottom = heroScreen?.querySelector(".hero-bottom");
     const galleryViewport = workScreen?.querySelector(".gallery-viewport");
-    const workHeading = workScreen?.querySelector(".work-heading");
-    const workToolbar = workScreen?.querySelector(".work-toolbar");
+    const portfolioBar = workScreen?.querySelector(".portfolio-bar, .work-toolbar, .work-heading");
     const galleryFooter = workScreen?.querySelector(".gallery-footer");
 
     if (reducedMotion.matches) {
@@ -177,23 +176,13 @@
         fill: "forwards"
       });
 
-      // Stagger in work heading and toolbar
-      const headingAnim = workHeading?.animate([
-        { transform: "translate3d(0, -25px, 0)", opacity: 0 },
-        { transform: "translate3d(0, 0, 0)", opacity: 1 }
-      ], {
-        duration: 900,
-        delay: 450,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      const toolbarAnim = workToolbar?.animate([
-        { transform: "translate3d(0, 18px, 0)", opacity: 0 },
+      // Stagger in compact portfolio bar and footer caption
+      const barAnim = portfolioBar?.animate([
+        { transform: "translate3d(0, -15px, 0)", opacity: 0 },
         { transform: "translate3d(0, 0, 0)", opacity: 1 }
       ], {
         duration: 850,
-        delay: 550,
+        delay: 450,
         easing: "cubic-bezier(0.16, 1, 0.3, 1)",
         fill: "forwards"
       });
@@ -219,8 +208,7 @@
       heroCopyAnim?.cancel();
       heroBottomAnim?.cancel();
       viewportAnim?.cancel();
-      headingAnim?.cancel();
-      toolbarAnim?.cancel();
+      barAnim?.cancel();
       footerAnim?.cancel();
 
       isTransitioning = false;
@@ -253,18 +241,9 @@
         fill: "forwards"
       });
 
-      const headingAnim = workHeading?.animate([
+      const barAnim = portfolioBar?.animate([
         { opacity: 1, transform: "translate3d(0, 0, 0)" },
         { opacity: 0, transform: "translate3d(0, -15px, 0)" }
-      ], {
-        duration: 400,
-        easing: "ease",
-        fill: "forwards"
-      });
-
-      const toolbarAnim = workToolbar?.animate([
-        { opacity: 1, transform: "translate3d(0, 0, 0)" },
-        { opacity: 0, transform: "translate3d(0, 15px, 0)" }
       ], {
         duration: 400,
         easing: "ease",

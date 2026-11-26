@@ -67,53 +67,37 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(215, 236, 232, 0.12);
+  border-bottom: none;
   pointer-events: auto;
   position: relative;
 }
 .site-header .masthead::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 1px;
-  background: radial-gradient(ellipse at var(--pointer-x, 50%) center, var(--accent), transparent 25%);
-  opacity: var(--pointer-light, 0.5);
-  pointer-events: none;
-  transition: opacity 0.3s ease;
+  display: none;
 }
 .wordmark {
-  font-size: 2.15rem;
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: -.075em;
-  padding: .4rem .18rem .5rem 0;
+  font-size: 0.98rem;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  padding: .4rem 0;
   display: inline-block;
-}
-.mark-period, .hero-period { color: var(--accent); }
-nav { display: flex; gap: clamp(1.2rem, 3.4vw, 3rem); }
-nav a {
-  font-weight: 600;
-  font-size: 1.05rem;
-  padding-block: .65rem;
-  position: relative;
-  color: var(--soft);
-  transition: color 0.25s ease;
-}
-nav a::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 .35rem;
-  height: 2px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform .22s cubic-bezier(0.25, 1, 0.35, 1);
-}
-nav a:hover, nav a[aria-current="location"], nav a[aria-current="page"] {
   color: var(--light);
 }
-nav a:hover::after, nav a[aria-current="location"]::after, nav a[aria-current="page"]::after {
-  transform: scaleX(1);
+.mark-period, .hero-period { color: var(--accent); }
+nav { display: flex; gap: clamp(0.9rem, 1.8vw, 1.6rem); align-items: center; }
+nav a {
+  font-weight: 450;
+  font-size: 0.92rem;
+  padding-block: .4rem;
+  position: relative;
+  color: rgba(255, 255, 255, 0.65);
+  transition: color 0.2s ease;
+}
+nav a::after {
+  display: none;
+}
+nav a:hover, nav a[aria-current="location"], nav a[aria-current="page"] {
+  color: #ffffff;
 }
 
 

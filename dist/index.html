@@ -37,12 +37,12 @@
   <header class="site-header">
     <div class="shell masthead">
       <div class="brand-group">
-        <a class="wordmark" href="#top" aria-label="Clavin Moras, home"><span aria-hidden="true">cm<span class="mark-period">.</span></span></a>
+        <a class="wordmark" href="#top" aria-label="Clavin Moras, home"><span class="brand-text">Clavin Moras</span></a>
       </div>
       <nav aria-label="Main navigation">
-        <a href="#work" data-go="portfolio">Work</a>
-        <a href="#about" data-go="about">About</a>
-        <a href="#contact" data-go="contacts">Contact</a>
+        <a href="#work" data-go="portfolio">Portfolio,</a>
+        <a href="#about" data-go="about">About,</a>
+        <a href="#contact" data-go="contacts">Contacts</a>
       </nav>
     </div>
   </header>
@@ -71,23 +71,31 @@
     <section class="screen work-screen" id="work" aria-labelledby="work-title">
       <div class="work-stage">
         <div class="gallery-scene" aria-hidden="true"></div>
-        <div class="work-heading shell">
-          <div>
-            <h2 id="work-title">Selected work</h2>
-            <p>Sample projects in mobile, web, and AI.</p>
-          </div>
-          <div class="view-options" role="group" aria-label="Gallery layout">
-            <button type="button" data-view="strip" aria-pressed="true"><span class="icon-strip" aria-hidden="true"></span>Strip</button>
-            <button type="button" data-view="grid" aria-pressed="false"><span class="icon-grid" aria-hidden="true"></span>Grid</button>
-          </div>
-        </div>
-
-        <div class="work-toolbar shell">
+        <!-- Portfolio compact top bar matching reference -->
+        <div class="portfolio-bar shell" role="toolbar" aria-label="Portfolio filters and view">
+          <h2 id="work-title" class="visually-hidden">Selected work</h2>
           <div class="filters" role="group" aria-label="Filter projects">
             <button type="button" data-filter="all" aria-pressed="true">All</button>
             <button type="button" data-filter="mobile" aria-pressed="false">Mobile</button>
             <button type="button" data-filter="web" aria-pressed="false">Web</button>
             <button type="button" data-filter="ai" aria-pressed="false">AI</button>
+          </div>
+          <div class="view-options" role="group" aria-label="Gallery layout">
+            <button type="button" data-view="strip" aria-pressed="true" aria-label="Strip view">
+              <svg width="18" height="13" viewBox="0 0 18 13" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+                <path d="M1 2C1 2 3.5 1 5.5 1H12.5C14.5 1 17 2 17 2V11C17 11 14.5 12 12.5 12H5.5C3.5 12 1 11 1 11V2Z"/>
+                <line x1="6.5" y1="1" x2="6.5" y2="12"/>
+                <line x1="11.5" y1="1" x2="11.5" y2="12"/>
+              </svg>
+            </button>
+            <button type="button" data-view="grid" aria-pressed="false" aria-label="Grid view">
+              <svg width="14" height="13" viewBox="0 0 14 13" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+                <rect x="1" y="1" width="4.5" height="4" rx="0.5"/>
+                <rect x="8.5" y="1" width="4.5" height="4" rx="0.5"/>
+                <rect x="1" y="8" width="4.5" height="4" rx="0.5"/>
+                <rect x="8.5" y="8" width="4.5" height="4" rx="0.5"/>
+              </svg>
+            </button>
           </div>
         </div>
         <p id="project-count" class="visually-hidden" role="status">5 projects</p>
@@ -209,15 +217,20 @@
             </li>
           </ul>
           <canvas class="gallery-surface" aria-hidden="true" hidden></canvas>
-          <span class="gallery-focus" aria-hidden="true" hidden></span>
+          <span class="gallery-focus" aria-hidden="true">
+            <span class="crosshair tl" aria-hidden="true"></span>
+            <span class="crosshair tr" aria-hidden="true"></span>
+            <span class="crosshair bl" aria-hidden="true"></span>
+            <span class="crosshair br" aria-hidden="true"></span>
+          </span>
         </div>
 
         <div class="gallery-footer shell">
-          <div class="gallery-caption" aria-hidden="true" hidden><strong></strong><span></span></div>
-          <p class="gallery-hint" hidden></p>
-          <div class="gallery-nav" role="group" aria-label="Browse project strip">
+          <div class="gallery-caption" aria-live="polite"><strong>Campus Pocket</strong><span>Mobile app · Concept</span></div>
+          <p class="gallery-hint visually-hidden"></p>
+          <div class="gallery-nav visually-hidden" role="group" aria-label="Browse project strip">
             <button type="button" data-step="-1" aria-label="Previous project"><span aria-hidden="true">‹</span></button>
-            <span class="gallery-index" aria-hidden="true" hidden></span>
+            <span class="gallery-index" aria-hidden="true">1 / 5</span>
             <button type="button" data-step="1" aria-label="Next project"><span aria-hidden="true">›</span></button>
           </div>
         </div>
