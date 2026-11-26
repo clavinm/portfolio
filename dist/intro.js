@@ -164,19 +164,25 @@ async function playHeroIntro() {
   const atOpening = () => !location.hash || location.hash === "#top";
   if (reduced.matches || !atOpening() || window.scrollY > 8) return;
 
-  const requestedAt = performance.now();
+  const { fontGateMs, enterMs, titleMs } = portfolioMotion.intro;
+  let gate;
+  let ready;
   try {
-    await Promise.all([document.fonts.ready, portrait.decode()]);
+    ready = await Promise.race([
+      Promise.all([document.fonts.ready, portrait.decode()]).then(() => true),
+      new Promise((resolve) => { gate = setTimeout(() => resolve(false), fontGateMs); })
+    ]);
   } catch {
     return;
+  } finally {
+    clearTimeout(gate);
   }
-  if (reduced.matches || !atOpening() || window.scrollY > 8 || document.hidden ||
-      performance.now() - requestedAt > 650) return;
+  if (!ready || reduced.matches || !atOpening() || window.scrollY > 8 || document.hidden) return;
 
   const surface = createIntroSurface(canvas, title, hero.getBoundingClientRect());
   if (!surface) return;
 
-  const duration = 3050;
+  const duration = enterMs + titleMs;
   const events = new AbortController();
   const options = { signal: events.signal };
   const start = performance.now();
@@ -195,7 +201,7 @@ async function playHeroIntro() {
     canvas.hidden = true;
     skip.hidden = true;
     delete hero.dataset.intro;
-    for (const property of ["--intro-title", "--intro-details", "--intro-color"]) {
+    for (const property of ["--intro-title", "--intro-details", "--intro-color", "--intro-progress"]) {
       hero.style.removeProperty(property);
     }
     surface.dispose();
@@ -213,6 +219,7 @@ async function playHeroIntro() {
   function draw(now) {
     const progress = Math.min(1, (now - start) / duration);
     surface.draw(progress);
+    hero.style.setProperty("--intro-progress", String(progress));
     hero.style.setProperty("--intro-color", String(easeBetween(.31, .86, progress)));
     hero.style.setProperty("--intro-title", String(easeBetween(.83, 1, progress)));
     hero.style.setProperty("--intro-details", String(easeBetween(.64, .93, progress)));

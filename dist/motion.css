@@ -75,6 +75,8 @@
   font-size: .88rem;
 }
 .intro-skip:hover { color: var(--accent); border-color: var(--accent); }
+.intro-progress { display: none; position: absolute; inset: auto auto 0 0; width: 100%; height: 2px; background: var(--accent); transform: scaleX(var(--intro-progress, 0)); transform-origin: left; pointer-events: none; }
+.hero[data-intro="playing"] .intro-progress { display: block; }
 
 .work-stage {
   position: relative;
