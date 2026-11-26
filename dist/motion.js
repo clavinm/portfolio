@@ -388,26 +388,43 @@ function createMotionCursor() {
   const cursor = document.querySelector(".motion-cursor");
   const label = cursor.querySelector("span");
   const root = document.documentElement;
+  const header = document.querySelector(".site-header");
   const enabled = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
   let point;
   let x = 0;
   let y = 0;
   let frame = 0;
+  let lastFrame = 0;
+  let headerX = .5;
+  let headerY = .5;
 
   function hide() {
     delete cursor.dataset.visible;
     delete cursor.dataset.pressed;
     delete root.dataset.galleryPointer;
     point = undefined;
+    lastFrame = 0;
   }
 
-  function draw() {
+  function draw(now) {
     frame = 0;
     if (!point) return;
-    x += (point.x - x) * .36;
-    y += (point.y - y) * .36;
+    const ticks = lastFrame ? Math.min((now - lastFrame) * .06, 3) : 1;
+    lastFrame = now;
+    const follow = 1 - (1 - portfolioMotion.pointer.followAt60Hz) ** ticks;
+    const cursorFollow = 1 - .64 ** ticks;
+    x += (point.x - x) * cursorFollow;
+    y += (point.y - y) * cursorFollow;
+    const aimX = point.x / innerWidth;
+    const aimY = point.y / innerHeight;
+    headerX += (aimX - headerX) * follow;
+    headerY += (aimY - headerY) * follow;
+    header.style.setProperty("--pointer-x", `${headerX * 100}%`);
+    header.style.setProperty("--pointer-light", String(1 - headerY));
     cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    if (Math.abs(point.x - x) + Math.abs(point.y - y) > .35) frame = requestAnimationFrame(draw);
+    const headerMoving = Math.abs(aimX - headerX) + Math.abs(aimY - headerY) > portfolioMotion.pointer.snap;
+    if (headerMoving || Math.abs(point.x - x) + Math.abs(point.y - y) > .35) frame = requestAnimationFrame(draw);
+    else lastFrame = 0;
   }
 
   function updateMode(target) {
@@ -448,4 +465,60 @@ function createMotionCursor() {
   window.addEventListener("hashchange", hide);
   enabled.addEventListener("change", hide);
   return { hide };
+}
+
+function createHeroTrail() {
+  const hero = document.querySelector(".hero");
+  const canvas = hero.querySelector(".hero-trail");
+  const context = canvas.getContext("2d");
+  const enabled = matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)");
+  if (!context) return;
+
+  const points = [];
+  let frame = 0;
+  const lifetime = 550;
+
+  function draw(now) {
+    frame = 0;
+    const { width, height } = canvas;
+    context.clearRect(0, 0, width, height);
+    while (points.length && now - points[0].time >= lifetime) points.shift();
+    if (!points.length) {
+      canvas.hidden = true;
+      return;
+    }
+
+    for (let index = 1; index < points.length; index += 1) {
+      const point = points[index];
+      const previous = points[index - 1];
+      const amount = 1 - (now - point.time) / lifetime;
+      if (point.time - previous.time > 80) continue;
+      context.lineCap = "round";
+      context.lineWidth = 10 * amount;
+      context.strokeStyle = `rgba(2,30,33,${amount * .36})`;
+      context.beginPath();
+      context.moveTo(previous.x, previous.y);
+      context.lineTo(point.x, point.y);
+      context.stroke();
+      context.fillStyle = `rgba(169,238,219,${amount * .38})`;
+      for (const [x, y] of point.grain) context.fillRect(point.x + x, point.y + y, 1, 1);
+    }
+    frame = requestAnimationFrame(draw);
+  }
+
+  hero.addEventListener("pointermove", (event) => {
+    if (!enabled.matches || event.pointerType !== "mouse" || hero.dataset.intro === "playing") return;
+    const rect = hero.getBoundingClientRect();
+    if (canvas.width !== Math.round(rect.width) || canvas.height !== Math.round(rect.height)) {
+      canvas.width = Math.round(rect.width);
+      canvas.height = Math.round(rect.height);
+      points.length = 0;
+    }
+    const grain = Array.from({ length: 8 }, () => [(Math.random() - .5) * 24, (Math.random() - .5) * 16]);
+    points.push({ x: event.clientX - rect.left, y: event.clientY - rect.top, time: performance.now(), grain });
+    if (points.length > 72) points.shift();
+    canvas.hidden = false;
+    if (!frame) frame = requestAnimationFrame(draw);
+  }, { passive: true });
+  enabled.addEventListener("change", () => { points.length = 0; });
 }

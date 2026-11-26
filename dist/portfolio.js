@@ -13,6 +13,7 @@ const pageTitle = document.title;
 const projectLinks = projects.map((project) => project.querySelector(".project-button"));
 const gallery = createGalleryMotion({ list, projects, controls: document.querySelector(".gallery-nav") });
 const cursor = createMotionCursor();
+createHeroTrail();
 let galleryLink;
 
 function setPressed(buttons, active) {

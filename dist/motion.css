@@ -48,6 +48,17 @@
 .hero-work-link:hover .scroll-indicator::before { transform: translateY(.12rem); }
 
 .intro-surface { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero-trail { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.site-header .masthead { position: relative; }
+.site-header .masthead::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: radial-gradient(ellipse at var(--pointer-x, 50%) center, var(--accent), transparent 18%);
+  opacity: var(--pointer-light, 0);
+  pointer-events: none;
+}
 .hero[data-intro="playing"] .portrait img { filter: saturate(calc(.06 + var(--intro-color, 0) * .94)); }
 .hero[data-intro="playing"] h1 { opacity: var(--intro-title, 0); }
 .hero[data-intro="playing"] .role,
