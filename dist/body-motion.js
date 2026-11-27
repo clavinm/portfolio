@@ -85,23 +85,29 @@ function createBodyMotion() {
     if (film) endFilmAnchor = origin(film, settings.aboutEyes.center);
   }
 
+  let revealTimer = 0;
+
   function clear() {
     change = undefined;
+    clearTimeout(revealTimer);
+    revealTimer = 0;
     motionFrames.cancel(update);
     if (homeImage) homeImage.style.removeProperty("transform");
     if (bridge) {
       bridge.hidden = true;
       bridge.style.removeProperty("opacity");
     }
-    if (film && !film.hidden) {
+    if (film) {
       film.pause();
       film.currentTime = 0;
       film.hidden = true;
       film.style.removeProperty("opacity");
-      delete about.dataset.aboutFilm;
-      about.style.removeProperty("--about-vignette");
-      if (aboutPanel) aboutPanel.inert = false;
+      film.style.removeProperty("transition");
     }
+    delete about.dataset.aboutFilm;
+    about.style.removeProperty("--about-vignette");
+    about.style.removeProperty("--film-stage-ready");
+    if (aboutPanel) aboutPanel.inert = false;
     if (aboutPhoto) aboutPhoto.style.removeProperty("transform");
     if (aboutFrame) aboutFrame.style.removeProperty("opacity");
     delete about.dataset.bodyEntering;
@@ -212,103 +218,109 @@ function createBodyMotion() {
     motionFrames.request(update);
   }
 
-  function showAboutBridge() {
-    bridge.hidden = false;
-    about.dataset.bodyEntering = "";
-    aboutFrame.style.opacity = "0";
-    about.style.setProperty("--body-panel", "1");
-  }
-
-  function finishAboutFilm() {
+  function finishAboutFilm(immediate = false) {
+    if (change?.kind !== "about-film") return;
     const { reveal } = change;
     clear();
-    reveal();
+    if (immediate) {
+      reveal?.();
+    } else {
+      // Trigger odometers & focus near the end of the 1.4s sweep, matching Ou().textAt = 1.0s
+      revealTimer = setTimeout(() => {
+        if (root.dataset.screen === "about") reveal?.();
+      }, 650);
+    }
   }
 
   function updateAboutFilm(now) {
     const run = change;
-    if (run.handoff === undefined) {
-      if (film.currentTime !== run.lastTime) {
-        run.lastTime = film.currentTime;
-        run.lastAdvance = now;
-      }
-      if (now - run.lastAdvance > settings.aboutFilm.stallMs) {
-        finishAboutFilm();
-        return;
-      }
-    } else {
-      const t = motionClamp((now - run.handoff) / settings.aboutSweepMs, 0, 1);
-      const sweep = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-      const { dissolvePortion } = settings.aboutFilm;
-      const dissolve = motionClamp(t / dissolvePortion, 0, 1);
-      const settle = motionClamp((t - dissolvePortion) / (1 - dissolvePortion), 0, 1);
-      if (endFilmAnchor && aboutAnchor) {
-        const [fx, fy] = endFilmAnchor.anchor;
-        const [ax, ay] = aboutAnchor.anchor;
-        const photoScale = endFilmAnchor.fit / aboutAnchor.fit;
-        const blend = 1 - settle * settle * (3 - 2 * settle);
-        setBodyPose(aboutPhoto, [
-          (fx - ax) * settings.reviewWidth / innerWidth * blend,
-          (fy - ay) * settings.reviewHeight / innerHeight * blend,
-          0, photoScale ** blend
-        ]);
-      }
-      aboutFrame.style.opacity = dissolve;
-      about.style.setProperty("--about-vignette", String(settle));
-      film.style.opacity = 1 - dissolve * dissolve;
-      bridge.style.opacity = 1 - dissolve;
-      about.style.setProperty("--body-panel", String(1 - sweep));
-      if (t === 1) {
-        finishAboutFilm();
-        return;
+    if (!run || run.kind !== "about-film") return;
+
+    if (film.currentTime !== run.lastTime) {
+      run.lastTime = film.currentTime;
+      run.lastAdvance = now;
+      if (film.currentTime > 0.14 && about.style.getPropertyValue("--film-stage-ready") !== "1") {
+        about.style.setProperty("--film-stage-ready", "1");
+        root.classList.remove("transition-hero-about", "is-transitioning");
       }
     }
+
+    const rate = film.playbackRate || settings.aboutFilm.playbackRate || 1.3;
+    const remaining = film.duration ? (film.duration - film.currentTime) / rate : Infinity;
+
+    if (film.ended || remaining <= (settings.aboutFilm.overlapSec ?? 0.08)) {
+      finishAboutFilm(false);
+      return;
+    }
+
+    if (now - run.lastAdvance > settings.aboutFilm.stallMs) {
+      finishAboutFilm(false);
+      return;
+    }
+
     motionFrames.request(update, now);
   }
 
   function playAboutFilm(revealAbout) {
-    showAboutBridge();
-    film.style.opacity = "0";
-    film.hidden = false;
+    if (!film) {
+      revealAbout?.();
+      return false;
+    }
     about.dataset.aboutFilm = "";
     about.style.setProperty("--about-vignette", "0");
+    about.style.setProperty("--film-stage-ready", "0");
+    aboutFrame.style.removeProperty("opacity");
+    aboutPhoto.style.removeProperty("transform");
     aboutPanel.inert = true;
+
+    film.preload = "auto";
     film.muted = true;
+    film.currentTime = 0;
     film.playbackRate = settings.aboutFilm.playbackRate;
+    film.style.transition = `opacity ${settings.aboutFilm.cutMs || 300}ms linear`;
+    film.style.opacity = "0";
+    film.hidden = false;
+
     const run = { kind: "about-film", lastTime: 0, lastAdvance: performance.now(), reveal: revealAbout };
     change = run;
+
     film.play().then(() => {
       if (change !== run) return;
-      film.style.opacity = "1";
+      requestAnimationFrame(() => {
+        if (change !== run) return;
+        film.style.opacity = "1";
+      });
     }).catch(() => {
-      if (change === run) finishAboutFilm();
+      if (change === run) finishAboutFilm(true);
     });
     motionFrames.request(update);
+    return true;
   }
 
   if (film) {
     film.addEventListener("ended", () => {
       if (change?.kind !== "about-film" || film.hidden) return;
-      measureOrigins();
-      change.handoff = performance.now();
-      motionFrames.request(update);
+      finishAboutFilm(false);
     });
     film.addEventListener("error", () => {
-      if (change?.kind === "about-film") finishAboutFilm();
+      if (change?.kind === "about-film") finishAboutFilm(true);
     });
     film.lastElementChild?.addEventListener("error", () => {
-      if (change?.kind === "about-film") finishAboutFilm();
+      if (change?.kind === "about-film") finishAboutFilm(true);
     });
   }
 
   function route({ initial, revealAbout }) {
     const next = root.dataset.screen;
-    if (next === screen) return false;
+    if (next === screen) return change?.kind === "about-film";
     const previous = screen;
     screen = next;
     clear();
     resetAim();
     if (reduced.matches || initial) return false;
+    if (next === "about" && previous === "hero") {
+      return playAboutFilm(revealAbout);
+    }
     if (next === "about") {
       revealAbout?.();
       return false;

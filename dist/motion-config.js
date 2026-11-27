@@ -50,8 +50,10 @@ const portfolioMotion = Object.freeze({
     home: Object.freeze({ x: 1.1, y: 1.6, roll: .19, zoom: .007 }),
     aboutFilm: Object.freeze({
       playbackRate: 1.3,
-      stallMs: 1500,
-      dissolvePortion: .46
+      stallMs: 1800,
+      overlapSec: .14,
+      fadeOutMs: 220,
+      cutMs: 300
     }),
     aboutSweepDistance: .8,
     aboutSweepMs: 634,

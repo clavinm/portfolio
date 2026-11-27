@@ -288,103 +288,76 @@
 
   // Cinematic Transition between Hero and About
   let isAboutTransitioning = false;
+  let activeHeroExitAnims = [];
+  function cancelHeroAboutAnims() {
+    for (const anim of activeHeroExitAnims) {
+      try { anim?.cancel(); } catch {}
+    }
+    activeHeroExitAnims = [];
+    document.documentElement.classList.remove("transition-hero-about", "transition-about-hero");
+    isAboutTransitioning = false;
+  }
+
   async function transitionHeroToAbout(entering = true) {
     if (reducedMotion.matches) {
+      const targetHash = entering ? "#about" : "#top";
+      if (location.hash !== targetHash) history.pushState(null, "", targetHash);
       document.documentElement.dataset.screen = entering ? "about" : "hero";
       renderRoute(false);
       return;
     }
-    if (isAboutTransitioning) return;
-    isAboutTransitioning = true;
 
     const html = document.documentElement;
     const heroTitle = document.querySelector("#hero-title");
     const heroBottom = document.querySelector(".hero-bottom");
     const aboutPanel = document.querySelector(".about-sweep-panel");
-    const aboutPortrait = document.querySelector(".about-portrait-img");
-    const backdropImg = document.querySelector(".backdrop-img");
 
     if (entering) {
+      cancelHeroAboutAnims();
+      // Dismiss intro if active
+      const skipBtn = document.querySelector(".intro-skip:not([hidden])");
+      if (skipBtn) skipBtn.click();
+
       html.classList.add("is-transitioning", "transition-hero-about");
       if (location.hash !== "#about") {
         history.pushState(null, "", "#about");
       }
 
-      // 1. Hero text animates out smoothly
+      // 1. Hero text glides/fades out smoothly during the 300ms film fade-in
       const heroTitleAnim = heroTitle?.animate([
         { transform: "translate3d(0, 0, 0)", opacity: 1, filter: "blur(0px)" },
-        { transform: "translate3d(0, -50px, 0)", opacity: 0, filter: "blur(8px)" }
-      ], {
-        duration: 750,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      const heroBottomAnim = heroBottom?.animate([
-        { transform: "translate3d(0, 0, 0)", opacity: 1 },
-        { transform: "translate3d(0, 30px, 0)", opacity: 0 }
+        { transform: "translate3d(0, -48px, 0)", opacity: 0, filter: "blur(8px)" }
       ], {
         duration: 550,
         easing: "cubic-bezier(0.16, 1, 0.3, 1)",
         fill: "forwards"
       });
 
-      // 2. Camera push on body portrait (scale 1 -> 1.14 framing Clavin on left)
-      const bodyPushAnim = backdropImg?.animate([
-        { transform: "scale(1) translate3d(0, 0, 0)" },
-        { transform: "scale(1.14) translate3d(-2.5vw, 1.5vh, 0)" }
+      const heroBottomAnim = heroBottom?.animate([
+        { transform: "translate3d(0, 0, 0)", opacity: 1 },
+        { transform: "translate3d(0, 24px, 0)", opacity: 0 }
       ], {
-        duration: 1400,
-        easing: "cubic-bezier(0.25, 1, 0.35, 1)",
+        duration: 420,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
         fill: "forwards"
       });
 
-      // 3. Set screen to about so about screen elements are rendered
-      html.dataset.screen = "about";
+      activeHeroExitAnims = [heroTitleAnim, heroBottomAnim];
 
-      // 4. Cream sweep panel sweeps in simultaneously over 1.4s (sweepAt: 0, duration: 1.4s)
-      const panelAnim = aboutPanel?.animate([
-        { transform: "translateX(102%)" },
-        { transform: "translateX(0%)" }
-      ], {
-        duration: 1400,
-        easing: "cubic-bezier(0.25, 1, 0.35, 1)",
-        fill: "forwards"
-      });
-
-      const portraitAnim = aboutPortrait?.animate([
-        { transform: "scale(1.10)", opacity: 0.85 },
-        { transform: "scale(1.0)", opacity: 1 }
-      ], {
-        duration: 1400,
-        easing: "cubic-bezier(0.25, 1, 0.35, 1)",
-        fill: "forwards"
-      });
-
-      // 5. At t = 1000ms (textAt: 1.0s), trigger odometer count-up
-      setTimeout(() => {
-        if (html.dataset.screen === "about") {
-          window.triggerOdometer?.();
-        }
-      }, 1000);
+      // 2. Switch route immediately so body.route() launches the synced sitting video
+      renderRoute(true);
 
       await Promise.all([
-        panelAnim?.finished.catch(() => {}),
-        bodyPushAnim?.finished.catch(() => {}),
-        heroTitleAnim?.finished.catch(() => {})
+        heroTitleAnim?.finished.catch(() => {}),
+        heroBottomAnim?.finished.catch(() => {})
       ]);
-
-      html.classList.remove("is-transitioning", "transition-hero-about");
-      heroTitleAnim?.cancel();
-      heroBottomAnim?.cancel();
-      panelAnim?.cancel();
-      portraitAnim?.cancel();
-      bodyPushAnim?.cancel();
-
-      isAboutTransitioning = false;
-      renderRoute();
+      for (const anim of activeHeroExitAnims) {
+        try { anim?.cancel(); } catch {}
+      }
+      activeHeroExitAnims = [];
     } else {
-      // Returning to Hero from About
+      if (isAboutTransitioning) return;
+      isAboutTransitioning = true;
       html.classList.add("is-transitioning", "transition-about-hero");
       if (location.hash !== "#top" && location.hash !== "") {
         history.pushState(null, "", "#top");
@@ -394,41 +367,31 @@
         { transform: "translateX(0%)" },
         { transform: "translateX(102%)" }
       ], {
-        duration: 850,
+        duration: 750,
         easing: "cubic-bezier(0.4, 0, 0.2, 1)",
         fill: "forwards"
       });
 
-      const bodyPushAnim = backdropImg?.animate([
-        { transform: "scale(1.14) translate3d(-2.5vw, 1.5vh, 0)" },
-        { transform: "scale(1) translate3d(0, 0, 0)" }
-      ], {
-        duration: 900,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
       const heroTitleAnim = heroTitle?.animate([
-        { transform: "translate3d(0, -50px, 0)", opacity: 0, filter: "blur(8px)" },
+        { transform: "translate3d(0, -40px, 0)", opacity: 0, filter: "blur(8px)" },
         { transform: "translate3d(0, 0, 0)", opacity: 1, filter: "blur(0px)" }
       ], {
-        duration: 850,
+        duration: 800,
         easing: "cubic-bezier(0.16, 1, 0.3, 1)",
         fill: "forwards"
       });
 
       const heroBottomAnim = heroBottom?.animate([
-        { transform: "translate3d(0, 30px, 0)", opacity: 0 },
+        { transform: "translate3d(0, 24px, 0)", opacity: 0 },
         { transform: "translate3d(0, 0, 0)", opacity: 1 }
       ], {
-        duration: 850,
+        duration: 800,
         easing: "cubic-bezier(0.16, 1, 0.3, 1)",
         fill: "forwards"
       });
 
       await Promise.all([
         panelAnim?.finished.catch(() => {}),
-        bodyPushAnim?.finished.catch(() => {}),
         heroTitleAnim?.finished.catch(() => {})
       ]);
 
@@ -436,7 +399,6 @@
       html.classList.remove("is-transitioning", "transition-about-hero");
 
       panelAnim?.cancel();
-      bodyPushAnim?.cancel();
       heroTitleAnim?.cancel();
       heroBottomAnim?.cancel();
 
@@ -462,11 +424,15 @@
       return;
     }
 
-    // Smooth transition from hero to about
+    // Smooth transition from hero to about (plays sitting film cleanly)
     if (currentScreen === "hero" && hash === "#about") {
       transitionHeroToAbout(true);
       return;
     }
+
+    // Cancel any in-progress hero->about transition cleanly if navigating elsewhere mid-film
+    cancelHeroAboutAnims();
+    document.documentElement.classList.remove("is-transitioning");
 
     // Smooth transition from about to hero
     if (currentScreen === "about" && (hash === "#top" || hash === "" || hash === "#")) {
@@ -652,8 +618,20 @@
     });
   }
 
-  // Header and navigation link clicks
+  // Header and navigation link clicks + warm About film on hover/focus from Home
+  const warmAboutFilm = () => {
+    if (document.documentElement.dataset.screen !== "hero") return;
+    const film = document.querySelector(".about-film");
+    if (film && film.preload !== "auto") {
+      film.preload = "auto";
+      film.load();
+    }
+  };
   for (const link of document.querySelectorAll('.site-header a[href^="#"], .hero-work-link, .brand-group a[href^="#"]')) {
+    if (link.getAttribute("href") === "#about") {
+      link.addEventListener("pointerenter", warmAboutFilm, { passive: true });
+      link.addEventListener("focus", warmAboutFilm, { passive: true });
+    }
     link.addEventListener("click", (event) => {
       if (!isUnmodifiedClick(event)) return;
       event.preventDefault();

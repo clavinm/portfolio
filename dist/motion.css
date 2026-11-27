@@ -233,6 +233,34 @@ html.transition-portfolio-hero .work-screen {
   z-index: 2;
 }
 
+/* Hero <-> About Transition Coordination (pixel-locked video handoff) */
+html.transition-hero-about .hero-screen {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  z-index: 2;
+}
+
+html.transition-hero-about .about-screen,
+html[data-screen="about"] .about-screen[data-about-film] {
+  opacity: 1 !important;
+  visibility: visible !important;
+  z-index: 3;
+  transition: none !important;
+}
+
+html.transition-hero-about .backdrop-portrait {
+  --camera-scale: 1;
+  --camera-x: 0px;
+  --camera-y: 0px;
+  transition: none;
+}
+
+html[data-screen="about"] .about-screen[data-about-film] .about-portrait-stage {
+  opacity: var(--film-stage-ready, 0);
+  transition: none;
+}
+
 html.is-transitioning * {
   user-select: none;
 }
@@ -719,13 +747,24 @@ html[data-screen="about"] .about-screen[data-about-film] {
   transition: none;
 }
 
+.about-film {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 58% 52%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+}
+
 .about-portrait-stage {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(100vw - clamp(24rem, 58vw, 68rem));
-  min-width: 40vw;
-  height: 100vh;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: #081218;
   pointer-events: none;
@@ -736,26 +775,32 @@ html[data-screen="about"] .about-screen[data-about-film] {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 20%;
+  object-position: 58% 52%;
   display: block;
-  transform: scale(1.12);
+  transform: translate3d(0, 0, 0) scale(1);
   transition: transform 1.4s cubic-bezier(0.25, 1, 0.35, 1);
   will-change: transform;
 }
 
 html[data-screen="about"] .about-portrait-img {
-  transform: scale(1);
+  transform: translate3d(-25vw, 0, 0) scale(1);
+}
+
+html[data-screen="about"] .about-screen[data-about-film] .about-portrait-img {
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: none;
 }
 
 .about-portrait-vignette {
   position: absolute;
   inset: 0;
   opacity: var(--about-vignette, 1);
+  transition: opacity 1.1s ease;
   pointer-events: none;
   background:
-    radial-gradient(circle at 45% 45%, transparent 55%, rgba(6, 14, 20, 0.6) 100%),
-    linear-gradient(0deg, rgba(6, 14, 20, 0.75) 0%, transparent 22%),
-    linear-gradient(180deg, rgba(6, 14, 20, 0.4) 0%, transparent 18%);
+    radial-gradient(circle at 26% 45%, transparent 50%, rgba(6, 14, 20, 0.55) 100%),
+    linear-gradient(0deg, rgba(6, 14, 20, 0.68) 0%, transparent 22%),
+    linear-gradient(180deg, rgba(6, 14, 20, 0.38) 0%, transparent 18%);
 }
 
 .about-sweep-panel {
@@ -769,12 +814,17 @@ html[data-screen="about"] .about-portrait-img {
   box-shadow: -25px 0 70px rgba(0, 0, 0, 0.7);
   transform: translateX(102%);
   transition: transform 1.4s cubic-bezier(0.25, 1, 0.35, 1);
-  z-index: 2;
+  z-index: 3;
   overflow: hidden;
 }
 
 html[data-screen="about"] .about-sweep-panel {
   transform: translateX(0);
+}
+
+html[data-screen="about"] .about-screen[data-about-film] .about-sweep-panel {
+  transform: translateX(102%);
+  transition: none;
 }
 
 .about-panel-scroll {
@@ -1392,10 +1442,19 @@ html[data-screen="case"] .case-side-panel {
     transform: translateY(102%);
   }
   html[data-screen="case"] .case-side-panel { transform: translateY(0); }
-  .about-sweep-panel { width: 100vw; background: transparent; box-shadow: none; }
-  .about-panel-scroll::before { content: ""; display: block; height: 36svh; }
-  .about-copy { min-height: 64svh; padding-block-start: var(--gutter); background: var(--paper); }
-  .about-portrait-stage { width: 100vw; height: 100vh; }
+  .about-sweep-panel {
+    width: 100vw;
+    background: transparent;
+    box-shadow: none;
+    transform: translateY(102%);
+    transition: transform 0.85s cubic-bezier(0.25, 1, 0.35, 1);
+  }
+  html[data-screen="about"] .about-sweep-panel { transform: translateY(0); }
+  html[data-screen="about"] .about-screen[data-about-film] .about-sweep-panel { transform: translateY(102%); }
+  .about-panel-scroll::before { content: ""; display: block; height: 48svh; }
+  .about-copy { min-height: 52svh; padding-block-start: var(--gutter); background: var(--paper); }
+  .about-portrait-stage { inset: 0; width: 100vw; height: 100vh; }
+  html[data-screen="about"] .about-portrait-img { transform: translate3d(0, -10svh, 0) scale(1); }
   .about-stats-grid { grid-template-columns: 1fr; }
   .about-pillars { grid-template-columns: 1fr; }
   .composer-grid { grid-template-columns: 1fr; }
