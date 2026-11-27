@@ -15,8 +15,6 @@ function createGalleryMotion({ list, projects, controls }) {
   const touchPointer = matchMedia("(pointer: coarse)");
 
   let items = [];
-  let frame = 0;
-  let frameTime = 0;
   let position = 0;
   let velocity = 0;
   let target = 0;
@@ -44,9 +42,7 @@ function createGalleryMotion({ list, projects, controls }) {
   viewport.style.setProperty("--grid-shade", String(portfolioMotion.grid.shade));
   viewport.style.setProperty("--grid-hover-duration", `${-Math.log(.05) / portfolioMotion.grid.followRate}s`);
 
-  function requestFrame() {
-    if (!frame) frame = requestAnimationFrame(render);
-  }
+  function requestFrame(now) { motionFrames.request(render, now); }
 
   function measure() {
     cardWidth = items[0]?.offsetWidth || 0;
@@ -151,23 +147,19 @@ function createGalleryMotion({ list, projects, controls }) {
     }
   }
 
-  function render(now) {
-    frame = 0;
+  function render(now, elapsed) {
     if (!animated()) {
       if (list.dataset.folding === "true") foldGrid();
       return;
     }
-    const elapsed = frameTime ? Math.min((now - frameTime) / 1000, .05) : 1 / 60;
-    frameTime = now;
     const rate = gesture?.active ? settings.dragRate : wheeling ? settings.wheelRate : settings.glideRate;
     ({ position, velocity } = dampedStep(position, velocity, target, rate, elapsed));
 
     if (Math.abs(target - position) < .001 && Math.abs(velocity) < .01) {
       position = target;
       velocity = 0;
-      frameTime = 0;
     } else {
-      requestFrame();
+      requestFrame(now);
     }
     drawStrip(velocity);
   }
@@ -294,7 +286,7 @@ function createGalleryMotion({ list, projects, controls }) {
     if (screen !== "portfolio") return;
 
     if (!animated()) {
-      if (list.dataset.folding === "true") foldGrid();
+      if (list.dataset.folding === "true") requestFrame();
       return;
     }
 
@@ -457,7 +449,7 @@ function createGalleryMotion({ list, projects, controls }) {
   }, true);
 
   list.addEventListener("scroll", () => {
-    if (list.dataset.folding === "true") foldGrid();
+    if (list.dataset.folding === "true") requestFrame();
   }, { passive: true });
 
   window.addEventListener("resize", () => refresh());
@@ -477,8 +469,6 @@ function createMotionCursor() {
   let point;
   let x = 0;
   let y = 0;
-  let frame = 0;
-  let lastFrame = 0;
   let headerX = .5;
   let headerY = .5;
 
@@ -487,18 +477,14 @@ function createMotionCursor() {
     delete cursor.dataset.pressed;
     delete root.dataset.galleryPointer;
     point = undefined;
-    lastFrame = 0;
+    motionFrames.cancel(draw);
   }
 
-  function draw(now) {
-    frame = 0;
+  function draw(now, seconds) {
     if (!point) return;
-    const ticks = lastFrame ? Math.min((now - lastFrame) * .06, 3) : 1;
-    lastFrame = now;
-    const follow = 1 - (1 - portfolioMotion.pointer.followAt60Hz) ** ticks;
-    const cursorFollow = 1 - .64 ** ticks;
-    x += (point.x - x) * cursorFollow;
-    y += (point.y - y) * cursorFollow;
+    const follow = motionFollow(portfolioMotion.pointer.followAt60Hz, seconds);
+    x += (point.x - x) * follow;
+    y += (point.y - y) * follow;
     const aimX = point.x / window.innerWidth;
     const aimY = point.y / window.innerHeight;
     headerX += (aimX - headerX) * follow;
@@ -512,9 +498,7 @@ function createMotionCursor() {
 
     const headerMoving = Math.abs(aimX - headerX) + Math.abs(aimY - headerY) > portfolioMotion.pointer.snap;
     if (headerMoving || Math.abs(point.x - x) + Math.abs(point.y - y) > .35) {
-      frame = requestAnimationFrame(draw);
-    } else {
-      lastFrame = 0;
+      motionFrames.request(draw, now);
     }
   }
 
@@ -543,7 +527,7 @@ function createMotionCursor() {
     }
     point = { x: event.clientX, y: event.clientY };
     updateMode(event.target);
-    if (!frame) frame = requestAnimationFrame(draw);
+    if (point) motionFrames.request(draw);
   });
 
   window.addEventListener("pointerdown", () => {
@@ -570,11 +554,9 @@ function createHeroTrail() {
   if (!context) return;
 
   const points = [];
-  let frame = 0;
   const lifetime = 550;
 
   function draw(now) {
-    frame = 0;
     const { width, height } = canvas;
     context.clearRect(0, 0, width, height);
     while (points.length && now - points[0].time >= lifetime) points.shift();
@@ -598,7 +580,7 @@ function createHeroTrail() {
       context.fillStyle = `rgba(169, 238, 219, ${amount * .4})`;
       for (const [x, y] of point.grain) context.fillRect(point.x + x, point.y + y, 1.2, 1.2);
     }
-    frame = requestAnimationFrame(draw);
+    motionFrames.request(draw, now);
   }
 
   hero.addEventListener("pointermove", (event) => {
@@ -613,7 +595,7 @@ function createHeroTrail() {
     points.push({ x: event.clientX - rect.left, y: event.clientY - rect.top, time: performance.now(), grain });
     if (points.length > 72) points.shift();
     canvas.hidden = false;
-    if (!frame) frame = requestAnimationFrame(draw);
+    motionFrames.request(draw);
   }, { passive: true });
   enabled.addEventListener("change", () => { points.length = 0; });
 }

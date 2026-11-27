@@ -22,6 +22,8 @@
 
   const gallery = createGalleryMotion({ list, projects, controls: document.querySelector(".gallery-nav") });
   const cursor = createMotionCursor();
+  const body = createBodyMotion();
+  attachPanelScrolling(body);
   createHeroTrail();
 
   let caseAnimation;
@@ -106,7 +108,7 @@
     const html = document.documentElement;
     const heroScreen = document.querySelector(".hero-screen");
     const workScreen = document.querySelector(".work-screen");
-    const heroCopy = heroScreen?.querySelector(".hero-stage-title, .hero-copy");
+    const heroCopy = heroScreen?.querySelector(".hero-stage-title");
     const heroBottom = heroScreen?.querySelector(".hero-bottom");
     const galleryViewport = workScreen?.querySelector(".gallery-viewport");
     const portfolioBar = workScreen?.querySelector(".portfolio-bar, .work-toolbar, .work-heading");
@@ -139,36 +141,32 @@
         }
       }
 
-      // Update camera backdrop parameters
-      html.style.setProperty("--camera-scale", "1.08");
-      html.style.setProperty("--camera-blur", "16px");
-      html.style.setProperty("--camera-bright", "0.32");
+      body.recede();
 
       // Animate Hero Copy out: translates upward and fades smoothly
       const heroCopyAnim = heroCopy?.animate([
-        { transform: "translate3d(0, 0, 0)", opacity: 1 },
-        { transform: "translate3d(0, -60px, 0)", opacity: 0 }
+        { transform: "translate3d(0, 0, 0)", opacity: 1, filter: "blur(0px)" },
+        { transform: "translate3d(0, -100px, 0)", opacity: 0, filter: "blur(10px)" }
       ], {
-        duration: 850,
-        easing: "cubic-bezier(0.25, 1, 0.35, 1)",
+        duration: 1100,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
         fill: "forwards"
       });
 
       // Animate Hero Bottom out
       const heroBottomAnim = heroBottom?.animate([
         { opacity: 1, transform: "translate3d(0, 0, 0)" },
-        { opacity: 0, transform: "translate3d(0, 15px, 0)" }
+        { opacity: 0, transform: "translate3d(0, 30px, 0)" }
       ], {
-        duration: 450,
-        easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+        duration: 600,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
         fill: "forwards"
       });
 
       // Animate Widescreen Curved Gallery Viewport in (1.45s cubic-bezier(0.16, 1, 0.3, 1))
       // Scales up from depth (0.72) with progressive unblur to full widescreen CRT portal
       const viewportAnim = galleryViewport?.animate([
-        { transform: "scale(0.72) translate3d(0, 55px, 0)", filter: "blur(12px) brightness(0.6)", opacity: 0 },
-        { transform: "scale(0.84) translate3d(0, 30px, 0)", filter: "blur(6px) brightness(0.85)", opacity: 0.7, offset: 0.35 },
+        { transform: "scale(1.4) translate3d(0, 0, 0)", filter: "blur(20px) brightness(0.2)", opacity: 0 },
         { transform: "scale(1) translate3d(0, 0, 0)", filter: "blur(0px) brightness(1)", opacity: 1 }
       ], {
         duration: 1450,
@@ -199,7 +197,10 @@
 
       await Promise.all([
         viewportAnim?.finished.catch(() => {}),
-        heroCopyAnim?.finished.catch(() => {})
+        heroCopyAnim?.finished.catch(() => {}),
+        heroBottomAnim?.finished.catch(() => {}),
+        barAnim?.finished.catch(() => {}),
+        footerAnim?.finished.catch(() => {})
       ]);
 
       html.dataset.screen = "portfolio";
@@ -213,7 +214,8 @@
 
       isTransitioning = false;
       renderRoute();
-      gallery.refresh({ reset: false });
+      // Refresh gallery after transition completes
+      setTimeout(() => gallery.refresh({ reset: false }), 0);
     } else {
       // 2. Returning to Hero from Portfolio
       html.classList.add("is-transitioning", "transition-portfolio-hero");
@@ -226,11 +228,6 @@
           link.removeAttribute("aria-current");
         }
       }
-
-      // Restore camera backdrop parameters
-      html.style.setProperty("--camera-scale", "1");
-      html.style.setProperty("--camera-blur", "0px");
-      html.style.setProperty("--camera-bright", "1");
 
       const viewportAnim = galleryViewport?.animate([
         { transform: "scale(1) translate3d(0, 0, 0)", filter: "blur(0px) brightness(1)", opacity: 1 },
@@ -272,15 +269,14 @@
 
       await Promise.all([
         viewportAnim?.finished.catch(() => {}),
-        heroCopyAnim?.finished.catch(() => {})
+        heroCopyAnim?.finished.catch(() => {}),
+        heroBottomAnim?.finished.catch(() => {})
       ]);
 
       html.dataset.screen = "hero";
       html.classList.remove("is-transitioning", "transition-portfolio-hero");
 
       viewportAnim?.cancel();
-      headingAnim?.cancel();
-      toolbarAnim?.cancel();
       heroCopyAnim?.cancel();
       heroBottomAnim?.cancel();
 
@@ -289,6 +285,166 @@
     }
   }
   window.transitionHeroToPortfolio = transitionHeroToPortfolio;
+
+  // Cinematic Transition between Hero and About
+  let isAboutTransitioning = false;
+  async function transitionHeroToAbout(entering = true) {
+    if (reducedMotion.matches) {
+      document.documentElement.dataset.screen = entering ? "about" : "hero";
+      renderRoute(false);
+      return;
+    }
+    if (isAboutTransitioning) return;
+    isAboutTransitioning = true;
+
+    const html = document.documentElement;
+    const heroTitle = document.querySelector("#hero-title");
+    const heroBottom = document.querySelector(".hero-bottom");
+    const aboutPanel = document.querySelector(".about-sweep-panel");
+    const aboutPortrait = document.querySelector(".about-portrait-img");
+    const backdropImg = document.querySelector(".backdrop-img");
+
+    if (entering) {
+      html.classList.add("is-transitioning", "transition-hero-about");
+      if (location.hash !== "#about") {
+        history.pushState(null, "", "#about");
+      }
+
+      // 1. Hero text animates out smoothly
+      const heroTitleAnim = heroTitle?.animate([
+        { transform: "translate3d(0, 0, 0)", opacity: 1, filter: "blur(0px)" },
+        { transform: "translate3d(0, -50px, 0)", opacity: 0, filter: "blur(8px)" }
+      ], {
+        duration: 750,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards"
+      });
+
+      const heroBottomAnim = heroBottom?.animate([
+        { transform: "translate3d(0, 0, 0)", opacity: 1 },
+        { transform: "translate3d(0, 30px, 0)", opacity: 0 }
+      ], {
+        duration: 550,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards"
+      });
+
+      // 2. Camera push on body portrait (scale 1 -> 1.14 framing Clavin on left)
+      const bodyPushAnim = backdropImg?.animate([
+        { transform: "scale(1) translate3d(0, 0, 0)" },
+        { transform: "scale(1.14) translate3d(-2.5vw, 1.5vh, 0)" }
+      ], {
+        duration: 1400,
+        easing: "cubic-bezier(0.25, 1, 0.35, 1)",
+        fill: "forwards"
+      });
+
+      // 3. Set screen to about so about screen elements are rendered
+      html.dataset.screen = "about";
+
+      // 4. Cream sweep panel sweeps in simultaneously over 1.4s (sweepAt: 0, duration: 1.4s)
+      const panelAnim = aboutPanel?.animate([
+        { transform: "translateX(102%)" },
+        { transform: "translateX(0%)" }
+      ], {
+        duration: 1400,
+        easing: "cubic-bezier(0.25, 1, 0.35, 1)",
+        fill: "forwards"
+      });
+
+      const portraitAnim = aboutPortrait?.animate([
+        { transform: "scale(1.10)", opacity: 0.85 },
+        { transform: "scale(1.0)", opacity: 1 }
+      ], {
+        duration: 1400,
+        easing: "cubic-bezier(0.25, 1, 0.35, 1)",
+        fill: "forwards"
+      });
+
+      // 5. At t = 1000ms (textAt: 1.0s), trigger odometer count-up
+      setTimeout(() => {
+        if (html.dataset.screen === "about") {
+          window.triggerOdometer?.();
+        }
+      }, 1000);
+
+      await Promise.all([
+        panelAnim?.finished.catch(() => {}),
+        bodyPushAnim?.finished.catch(() => {}),
+        heroTitleAnim?.finished.catch(() => {})
+      ]);
+
+      html.classList.remove("is-transitioning", "transition-hero-about");
+      heroTitleAnim?.cancel();
+      heroBottomAnim?.cancel();
+      panelAnim?.cancel();
+      portraitAnim?.cancel();
+      bodyPushAnim?.cancel();
+
+      isAboutTransitioning = false;
+      renderRoute();
+    } else {
+      // Returning to Hero from About
+      html.classList.add("is-transitioning", "transition-about-hero");
+      if (location.hash !== "#top" && location.hash !== "") {
+        history.pushState(null, "", "#top");
+      }
+
+      const panelAnim = aboutPanel?.animate([
+        { transform: "translateX(0%)" },
+        { transform: "translateX(102%)" }
+      ], {
+        duration: 850,
+        easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+        fill: "forwards"
+      });
+
+      const bodyPushAnim = backdropImg?.animate([
+        { transform: "scale(1.14) translate3d(-2.5vw, 1.5vh, 0)" },
+        { transform: "scale(1) translate3d(0, 0, 0)" }
+      ], {
+        duration: 900,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards"
+      });
+
+      const heroTitleAnim = heroTitle?.animate([
+        { transform: "translate3d(0, -50px, 0)", opacity: 0, filter: "blur(8px)" },
+        { transform: "translate3d(0, 0, 0)", opacity: 1, filter: "blur(0px)" }
+      ], {
+        duration: 850,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards"
+      });
+
+      const heroBottomAnim = heroBottom?.animate([
+        { transform: "translate3d(0, 30px, 0)", opacity: 0 },
+        { transform: "translate3d(0, 0, 0)", opacity: 1 }
+      ], {
+        duration: 850,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+        fill: "forwards"
+      });
+
+      await Promise.all([
+        panelAnim?.finished.catch(() => {}),
+        bodyPushAnim?.finished.catch(() => {}),
+        heroTitleAnim?.finished.catch(() => {})
+      ]);
+
+      html.dataset.screen = "hero";
+      html.classList.remove("is-transitioning", "transition-about-hero");
+
+      panelAnim?.cancel();
+      bodyPushAnim?.cancel();
+      heroTitleAnim?.cancel();
+      heroBottomAnim?.cancel();
+
+      isAboutTransitioning = false;
+      renderRoute();
+    }
+  }
+  window.transitionHeroToAbout = transitionHeroToAbout;
 
   // Central Section Navigation Router
   function navigateSection(hash, moveFocus = false) {
@@ -306,6 +462,18 @@
       return;
     }
 
+    // Smooth transition from hero to about
+    if (currentScreen === "hero" && hash === "#about") {
+      transitionHeroToAbout(true);
+      return;
+    }
+
+    // Smooth transition from about to hero
+    if (currentScreen === "about" && (hash === "#top" || hash === "" || hash === "#")) {
+      transitionHeroToAbout(false);
+      return;
+    }
+
     // If intro skip button exists and is visible, dismiss intro cleanly
     const skipBtn = document.querySelector(".intro-skip:not([hidden])");
     if (skipBtn) skipBtn.click();
@@ -317,7 +485,7 @@
   }
   window.navigateSection = navigateSection;
 
-  function renderRoute(moveFocus = false) {
+  function renderRoute(moveFocus = false, initial = false) {
     const currentHash = location.hash || "#top";
     const projectIndex = projectLinks.findIndex((link) => link.hash === currentHash);
     const inProject = projectIndex !== -1;
@@ -335,7 +503,17 @@
       targetScreen = "hero";
     }
 
+    function revealAbout() {
+      window.triggerOdometer?.();
+      if (moveFocus) {
+        const heading = document.querySelector("#about-title");
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
+    }
+
     document.documentElement.dataset.screen = targetScreen;
+    const filmPending = body.route({ initial, revealAbout });
 
     // Update nav active indicator
     const navHash = inProject ? "#work" : (targetScreen === "hero" ? "#top" : currentHash);
@@ -347,10 +525,7 @@
       }
     }
 
-    // Trigger odometer when about screen is active
-    if (targetScreen === "about" && typeof window.triggerOdometer === "function") {
-      window.triggerOdometer();
-    }
+    if (targetScreen === "about" && !filmPending) revealAbout();
 
     if (inProject) {
       showCase(projectIndex, moveFocus);
@@ -493,10 +668,14 @@
       transitionHeroToPortfolio(true);
     } else if (currentScreen === "portfolio" && (newHash === "#top" || newHash === "" || newHash === "#")) {
       transitionHeroToPortfolio(false);
+    } else if (currentScreen === "hero" && newHash === "#about") {
+      transitionHeroToAbout(true);
+    } else if (currentScreen === "about" && (newHash === "#top" || newHash === "" || newHash === "#")) {
+      transitionHeroToAbout(false);
     } else {
       renderRoute();
     }
   });
 
-  renderRoute();
+  renderRoute(false, true);
 })();

@@ -1,315 +1,252 @@
-function createIntroSurface(canvas, title, heroBounds) {
-  const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: false });
-  if (!gl) return null;
-
-  const vertexSource = `
-    attribute vec2 aPosition;
-    varying vec2 vUv;
-    void main() {
-      vUv = vec2(aPosition.x * .5 + .5, .5 - aPosition.y * .5);
-      gl_Position = vec4(aPosition, 0.0, 1.0);
-    }
-  `;
-  const fragmentSource = `
-    precision mediump float;
-    uniform sampler2D uOpening;
-    uniform sampler2D uTitle;
-    uniform vec2 uResolution;
-    uniform float uProgress;
-    varying vec2 vUv;
-
-    float hash(vec2 point) {
-      vec3 value = fract(vec3(point.xyx) * .1031);
-      value += dot(value, value.yzx + 33.33);
-      return fract((value.x + value.y) * value.z);
-    }
-
-    float noise(vec2 point) {
-      vec2 cell = floor(point);
-      vec2 part = fract(point);
-      vec2 blend = part * part * (3.0 - 2.0 * part);
-      return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), blend.x),
-                 mix(hash(cell + vec2(0.0, 1.0)), hash(cell + 1.0), blend.x), blend.y);
-    }
-
-    void main() {
-      float phase = uProgress;
-      vec2 uv = vUv;
-
-      // Natural turbulence
-      float tide = noise(uv * vec2(6.0, 4.0) + vec2(phase * .65, -phase * .28));
-      float fine = noise(uv * vec2(22.0, 16.0) + vec2(-phase * 1.1, phase * .8));
-      float flow = noise(uv * vec2(12.0, 8.5) + vec2(phase * 3.4, -phase * 1.8));
-      float grain = hash(floor(uv * min(uResolution, vec2(1440.0, 900.0))) + floor(phase * 35.0));
-
-      // 1. Shimmering Sand / Particle Field (outlines seated figure in center-right)
-      vec2 figCenter = vec2(.60, .50);
-      vec2 figDist = (uv - figCenter) * vec2(1.8, 1.0);
-      float distBody = length(figDist);
-      vec2 headDist = (uv - vec2(.60, .28)) * vec2(2.4, 1.8);
-      float distHead = length(headDist);
-      float bodyMask = smoothstep(.44, .06, distBody) + smoothstep(.16, .02, distHead) * .7;
-      float figureField = bodyMask + tide * .15 + fine * .1;
-
-      // Particle density grows during phase 0.12 -> 0.70, then dissolves as full photo emerges
-      float particleGate = smoothstep(.12, .38, phase) * (1.0 - smoothstep(.62, .88, phase));
-      float isParticle = step(.74, grain) * smoothstep(.16, .52, figureField);
-      float particleAlpha = isParticle * particleGate * .75;
-      vec3 particleColor = vec3(.90, .95, .98);
-
-      // Dark background veil that clears as the photo warms up
-      float darkVeil = (1.0 - smoothstep(.60, .92, phase)) * .97;
-
-      // 2. Single-line Opening Name ("Clavin Moras")
-      // Forms from liquid mercury ripple into sharp text on the left, holds steady, then melts away
-      float openMelt = (1.0 - smoothstep(.14, .30, phase)) * smoothstep(.01, .09, phase);
-      vec2 openDistort = vec2((tide - .5) * .042 + sin(uv.y * 48.0 + phase * 18.0) * .022,
-                              (flow - .5) * .055 + sin(uv.x * 32.0 - phase * 14.0) * .018) * openMelt;
-      float openSample = texture2D(uOpening, uv + openDistort).a;
-      float openIn = smoothstep(.03, .22, phase + (fine - .5) * .08);
-      float openOut = 1.0 - smoothstep(.54, .72, phase);
-      float openAlpha = openSample * openIn * openOut;
-      vec3 openColor = mix(vec3(.97, .99, 1.0), vec3(.60, .94, .90), openMelt * .75);
-
-      // 3. Final Two-line Hero Title ("Clavin Moras.")
-      // Emerges from liquid amber ripple and settles to exact DOM alignment
-      float titleMelt = (1.0 - smoothstep(.72, .86, phase)) * smoothstep(.55, .70, phase);
-      vec2 titleDistort = vec2((tide - .5) * .038 + sin(uv.y * 40.0 + phase * 15.0) * .020,
-                               (flow - .5) * .050 + sin(uv.x * 28.0 - phase * 12.0) * .016) * titleMelt;
-      float titleSample = texture2D(uTitle, uv + titleDistort).a;
-      float titleIn = smoothstep(.56, .80, phase + (fine - .5) * .08);
-      float titleGlint = texture2D(uTitle, uv + titleDistort + vec2(.002, -.002) * titleMelt).a * titleMelt * .55;
-      float handoff = 1.0 - smoothstep(.90, .995, phase);
-      float titleAlpha = (titleSample + titleGlint) * titleIn * handoff;
-      vec3 titleColor = mix(vec3(.94, .81, .41), vec3(.98, .89, .52), titleMelt * .85);
-
-      // Composite typography and particle field
-      float textAlpha = max(openAlpha, titleAlpha);
-      vec3 textColor = (titleAlpha > openAlpha) ? titleColor : openColor;
-
-      float totalAlpha = max(textAlpha, max(particleAlpha, darkVeil * (1.0 - textAlpha)));
-      vec3 finalColor = textColor * textAlpha + particleColor * particleAlpha * (1.0 - textAlpha);
-      finalColor += vec3(.022, .033, .042) * darkVeil * (1.0 - textAlpha);
-
-      gl_FragColor = vec4(finalColor, totalAlpha);
-    }
-  `;
-
-  function compile(type, source) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-    gl.deleteShader(shader);
+function createIntroSurface(canvas, config) {
+  if (typeof PortfolioThree === "undefined") return null;
+  const { Camera, GLSL3, Mesh, PlaneGeometry, RawShaderMaterial, Scene, Vector2, WebGLRenderer } = PortfolioThree;
+  let renderer;
+  try {
+    renderer = new WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: false });
+  } catch {
     return null;
   }
 
-  const vertex = compile(gl.VERTEX_SHADER, vertexSource);
-  const fragment = compile(gl.FRAGMENT_SHADER, fragmentSource);
-  if (!vertex || !fragment) return null;
-  const program = gl.createProgram();
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  gl.deleteShader(vertex);
-  gl.deleteShader(fragment);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
+  const resolution = new Vector2();
+  const portrait = { value: 0 };
+  const clearDots = { value: 0 };
+  const geometry = new PlaneGeometry(2, 2);
+  const material = new RawShaderMaterial({
+    glslVersion: GLSL3,
+    uniforms: {
+      uResolution: { value: resolution },
+      uPortrait: portrait,
+      uClearDots: clearDots,
+      uDensity: { value: config.dotsPerHeight },
+      uStrength: { value: config.dotStrength }
+    },
+    vertexShader: `
+      in vec3 position;
+      void main() {
+        gl_Position = vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      precision highp float;
+      uniform vec2 uResolution;
+      uniform float uPortrait;
+      uniform float uClearDots;
+      uniform float uDensity;
+      uniform float uStrength;
+      out vec4 fragColor;
 
-  const { width, height, left, top } = heroBounds;
-  const scale = Math.min(window.devicePixelRatio || 1, 1.25, 1920 / width, 1200 / height);
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
-  gl.viewport(0, 0, canvas.width, canvas.height);
-  gl.useProgram(program);
-  const quad = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const position = gl.getAttribLocation(program, "aPosition");
-  gl.enableVertexAttribArray(position);
-  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-  gl.uniform2f(gl.getUniformLocation(program, "uResolution"), canvas.width, canvas.height);
-  const progressUniform = gl.getUniformLocation(program, "uProgress");
-
-  const mask = document.createElement("canvas");
-  mask.width = canvas.width;
-  mask.height = canvas.height;
-  const ink = mask.getContext("2d");
-  if (!ink) return null;
-  ink.scale(scale, scale);
-  ink.fillStyle = "white";
-  ink.textBaseline = "alphabetic";
-
-  const words = [...title.querySelectorAll(".title-word")];
-  const style = getComputedStyle(title);
-  const fontSize = parseFloat(style.fontSize);
-  const leftPos = words[0].getBoundingClientRect().left - left;
-  const baseline = (word) => word.querySelector(".title-baseline").getBoundingClientRect().bottom - top;
-
-  function upload(unit, uniform) {
-    const texture = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask);
-    gl.uniform1i(gl.getUniformLocation(program, uniform), unit);
-    return texture;
-  }
-
-  // 1. Render uOpening: Single-line opening name on the left ("Clavin Moras")
-  // Matching Piven Ilya in starting.mov: left-aligned, baseline around 44% height
-  const openingSize = Math.max(34, Math.min(64, width * 0.046));
-  ink.font = `600 ${openingSize}px ${style.fontFamily}`;
-  if ("letterSpacing" in ink) ink.letterSpacing = `${openingSize * -0.03}px`;
-  const openBaseY = height * 0.44;
-  const openBaseX = Math.max(48, width * 0.075);
-  ink.fillText("Clavin Moras", openBaseX, openBaseY);
-  const openingTexture = upload(0, "uOpening");
-
-  // 2. Render uTitle: Final split title in its exact DOM layout ("Mobile & Web" on left, "Developer" on right)
-  ink.clearRect(0, 0, width, height);
-  for (const word of words) {
-    const wStyle = getComputedStyle(word);
-    ink.font = `${wStyle.fontWeight} ${wStyle.fontSize} ${wStyle.fontFamily}`;
-    if ("letterSpacing" in ink) ink.letterSpacing = wStyle.letterSpacing;
-    const wRect = word.getBoundingClientRect();
-    const wBase = word.querySelector(".title-baseline")?.getBoundingClientRect().bottom - top || (wRect.bottom - top);
-    ink.fillText(word.textContent.trim(), wRect.left - left, wBase);
-  }
-  const titleTexture = upload(1, "uTitle");
+      void main() {
+        vec2 tile = gl_FragCoord.xy * uDensity / uResolution.y;
+        vec2 cell = floor(tile);
+        float seed = fract(sin(dot(cell, vec2(93.21, 41.73))) * 43758.54);
+        float dotMask = 1.0 - smoothstep(.11, .42, length(fract(tile) - .5));
+        float develop = smoothstep(seed - .17, seed + .17, uPortrait);
+        float alpha = dotMask * develop * uPortrait * (1.0 - uClearDots) * uStrength;
+        fragColor = vec4(.66, .88, .92, alpha);
+      }
+    `
+  });
+  const mesh = new Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  const scene = new Scene();
+  scene.add(mesh);
+  const camera = new Camera();
+  renderer.setClearColor(0, 0);
 
   return {
-    draw(progress) {
-      gl.uniform1f(progressUniform, progress);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    resize() {
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+      renderer.getDrawingBufferSize(resolution);
+    },
+    draw(portraitProgress, clearProgress) {
+      portrait.value = portraitProgress;
+      clearDots.value = clearProgress;
+      renderer.render(scene, camera);
     },
     dispose() {
-      gl.deleteTexture(openingTexture);
-      gl.deleteTexture(titleTexture);
-      gl.deleteBuffer(quad);
-      gl.deleteProgram(program);
+      geometry.dispose();
+      material.dispose();
+      renderer.dispose();
     }
   };
 }
 
+function introBezier(value, [x1, y1, x2, y2]) {
+  if (value <= 0 || value >= 1) return value;
+  const component = (t, p1, p2) => 3 * t * (1 - t) * ((1 - t) * p1 + t * p2) + t ** 3;
+  let low = 0;
+  let high = 1;
+  for (let iteration = 0; iteration < 18; iteration += 1) {
+    const t = (low + high) / 2;
+    if (component(t, x1, x2) < value) low = t;
+    else high = t;
+  }
+  return component((low + high) / 2, y1, y2);
+}
+
 async function playHeroIntro() {
-  const hero = document.querySelector(".hero-screen, .hero");
-  if (!hero) return;
-  const title = hero.querySelector("h1");
+  const root = document.documentElement;
+  const hero = document.querySelector(".hero-screen");
+  const portrait = document.querySelector(".backdrop-img");
+  const header = document.querySelector(".site-header");
+  const title = hero.querySelector(".hero-stage-title");
+  const name = hero.querySelector(".intro-name");
   const canvas = hero.querySelector(".intro-surface");
   const skip = hero.querySelector(".intro-skip");
-  const portrait = hero.querySelector(".portrait img") || document.querySelector(".backdrop-portrait img");
-  if (!title || !canvas || !portrait) return;
+  const cue = hero.querySelector(".hero-scroll-prompt");
+  const arrow = cue.querySelector("path");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const atOpening = () => !location.hash || location.hash === "#top";
-  if (reduced.matches || !atOpening() || window.scrollY > 8) return;
+  const onHome = () => root.dataset.screen === "hero" && (!location.hash || location.hash === "#top") && window.scrollY === 0;
+  if (reduced.matches || !onHome() || document.hidden) return;
 
-  const { fontGateMs, enterMs, titleMs } = portfolioMotion.intro;
-  hero.dataset.intro = "waiting";
-  document.documentElement.dataset.intro = "waiting";
-  let gate;
-  let ready;
-  try {
-    ready = await Promise.race([
-      Promise.all([document.fonts.ready, portrait.decode()]).then(() => true),
-      new Promise((resolve) => { gate = setTimeout(() => resolve(false), fontGateMs); })
-    ]);
-  } catch {
-    delete hero.dataset.intro;
-    delete document.documentElement.dataset.intro;
-    return;
-  } finally {
-    clearTimeout(gate);
-  }
-  delete hero.dataset.intro;
-  delete document.documentElement.dataset.intro;
-  if (!ready || reduced.matches || !atOpening() || window.scrollY > 8 || document.hidden) return;
+  const config = portfolioMotion.intro;
+  const [firstName, lastName] = name.querySelectorAll("span");
+  const [portfolio, about, contact] = header.querySelectorAll("nav a");
+  const inks = {
+    firstName,
+    lastName,
+    roleFirst: title.querySelector('[data-word="mobile"]'),
+    roleWeb: title.querySelector('[data-word="web"]'),
+    roleLast: title.querySelector('[data-word="developer"]'),
+    roleJoin: title.querySelector('[data-word="amp"]'),
+    brand: header.querySelector(".wordmark"),
+    portfolio,
+    about,
+    contact,
+    cue: cue.querySelector("span")
+  };
 
-  const surface = createIntroSurface(canvas, title, hero.getBoundingClientRect());
-  if (!surface) return;
-
-  const duration = enterMs + titleMs;
-  const events = new AbortController();
-  const options = { signal: events.signal };
-  const start = performance.now();
+  const originalHeaderInert = header.inert;
+  const originalCueInert = cue.inert;
+  const controls = new AbortController();
+  const options = { signal: controls.signal };
+  const rootProperties = ["--intro-field", "--portrait-reveal", "--portrait-color", "--portrait-exposure", "--room-reveal", "--masthead-reveal"];
+  const inkProperties = ["--ink-opacity", "--ink-clip", "--ink-shift", "--ink-scale"];
+  let surface;
   let frame;
-  let running = true;
-  canvas.hidden = false;
-  skip.hidden = true;
-  hero.dataset.intro = "playing";
-  document.documentElement.dataset.intro = "playing";
+  let start;
+  let assetTimeout;
 
   function finish() {
-    if (!running) return;
-    running = false;
+    if (controls.signal.aborted) return;
+    controls.abort();
+    clearTimeout(assetTimeout);
     cancelAnimationFrame(frame);
-    events.abort();
-    const restoreFocus = document.activeElement === skip;
-    canvas.hidden = true;
+    const moveFocus = document.activeElement === skip;
+    name.hidden = true;
     skip.hidden = true;
+    canvas.hidden = true;
+    header.inert = originalHeaderInert;
+    cue.inert = originalCueInert;
     delete hero.dataset.intro;
-    delete document.documentElement.dataset.intro;
-    for (const property of ["--intro-title", "--intro-details", "--intro-color", "--intro-progress", "--intro-camera"]) {
-      hero.style.removeProperty(property);
-      document.documentElement.style.removeProperty(property);
+    delete root.dataset.intro;
+    for (const property of rootProperties) root.style.removeProperty(property);
+    for (const node of Object.values(inks)) {
+      for (const property of inkProperties) node.style.removeProperty(property);
     }
-    surface.dispose();
-    if (restoreFocus) {
-      title.tabIndex = -1;
-      title.focus({ preventScroll: true });
-    }
+    arrow.style.removeProperty("--intro-stroke");
+    arrow.style.removeProperty("--intro-arrow-visibility");
+    surface?.dispose();
+    if (moveFocus && onHome()) title.focus({ preventScroll: true });
   }
 
-  function easeBetween(from, to, progress) {
-    const ratio = Math.max(0, Math.min(1, (progress - from) / (to - from)));
-    return ratio * ratio * (3 - 2 * ratio);
-  }
-
-  function draw(now) {
-    const progress = Math.min(1, (now - start) / duration);
-    surface.draw(progress);
-    const cameraVal = String(1 + .065 * (1 - easeBetween(.25, .90, progress)));
-    const colorVal = String(easeBetween(.45, .88, progress));
-    const titleVal = String(easeBetween(.90, .995, progress));
-    const detailsVal = String(easeBetween(.75, .96, progress));
-
-    hero.style.setProperty("--intro-progress", String(progress));
-    hero.style.setProperty("--intro-color", colorVal);
-    hero.style.setProperty("--intro-camera", cameraVal);
-    hero.style.setProperty("--intro-title", titleVal);
-    hero.style.setProperty("--intro-details", detailsVal);
-
-    document.documentElement.style.setProperty("--intro-progress", String(progress));
-    document.documentElement.style.setProperty("--intro-camera", cameraVal);
-    document.documentElement.style.setProperty("--intro-color", colorVal);
-    document.documentElement.style.setProperty("--intro-title", titleVal);
-    document.documentElement.style.setProperty("--intro-details", detailsVal);
-
-    if (progress === 1) finish();
-    else frame = requestAnimationFrame(draw);
-  }
+  header.inert = true;
+  cue.inert = true;
+  skip.hidden = false;
+  root.dataset.intro = "waiting";
+  hero.dataset.intro = "waiting";
 
   skip.addEventListener("click", finish, options);
   reduced.addEventListener("change", finish, options);
-  canvas.addEventListener("webglcontextlost", finish, options);
-  window.addEventListener("resize", finish, options);
-  window.addEventListener("scroll", () => {
-    if (window.scrollY > 8) finish();
-  }, { ...options, passive: true });
   window.addEventListener("hashchange", finish, options);
-  window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") finish();
-  }, options);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) finish();
+  window.addEventListener("pagehide", finish, options);
+  window.addEventListener("resize", () => surface?.resize(), options);
+  window.addEventListener("scroll", () => { if (!onHome()) finish(); }, { ...options, passive: true });
+  window.addEventListener("keydown", (event) => { if (event.key === "Escape") finish(); }, options);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) finish(); }, options);
+  canvas.addEventListener("webglcontextlost", () => {
+    canvas.hidden = true;
+    surface?.dispose();
+    surface = null;
   }, options);
 
-  draw(start);
+  try {
+    const ready = await Promise.race([
+      Promise.all([document.fonts.ready, portrait.decode()]).then(() => true),
+      new Promise((resolve) => { assetTimeout = setTimeout(() => resolve(false), config.assetWaitMs); })
+    ]);
+    if (!ready || !onHome() || document.hidden || reduced.matches) {
+      finish();
+      return;
+    }
+  } catch {
+    finish();
+    return;
+  } finally {
+    clearTimeout(assetTimeout);
+  }
+  if (controls.signal.aborted) return;
+
+  const clamp = (value) => Math.min(1, Math.max(0, value));
+  function apply(ms) {
+    const clockFrame = ms * config.fps / 1000;
+    const nearest = Math.round(clockFrame);
+    // Subtracting rAF timestamps can put an integer sample a few ulps off its frame.
+    const localFrame = Math.abs(nearest - clockFrame) < 1e-7 ? nearest : clockFrame;
+    const sample = (key) => {
+      const [first, last] = config.tracks[key];
+      return clamp((localFrame - first + 1) / (last - first + 1));
+    };
+    const room = introBezier(clamp((ms - config.room.startMs) / config.room.durationMs), config.room.ease);
+    const photo = sample("portrait");
+    const color = sample("color");
+    root.style.setProperty("--portrait-reveal", photo);
+    root.style.setProperty("--portrait-color", color);
+    root.style.setProperty("--portrait-exposure", config.grayExposure + (1 - config.grayExposure) * room);
+    root.style.setProperty("--room-reveal", room);
+    root.style.setProperty("--masthead-reveal", sample("brand"));
+
+    const nameExit = sample("nameExit");
+    for (const [key, ink] of Object.entries(inks)) {
+      const entry = sample(key);
+      const remaining = 1 - entry;
+      const exit = ink.parentElement === name ? nameExit : 0;
+      ink.style.setProperty("--ink-opacity", entry * (1 - exit));
+      const clip = remaining + exit;
+      ink.style.setProperty("--ink-clip", clip === 0 ? "none" : `inset(-.1em -.12em calc(${clip * 100}% - .1em) -.12em)`);
+      ink.style.setProperty("--ink-shift", (remaining - exit) * config.inkLiftEm + "em");
+      ink.style.setProperty("--ink-scale", 1 - (1 - config.inkScale) * remaining);
+    }
+    const arrowProgress = sample("arrow");
+    arrow.style.setProperty("--intro-stroke", 1 - introBezier(arrowProgress, config.arrowEase));
+    arrow.style.setProperty("--intro-arrow-visibility", arrowProgress > 0 ? 1 : 0);
+    surface?.draw(photo, 1 - (1 - color) * (1 - room));
+  }
+
+  const blank = "rgb(" + Array(3).fill(config.whiteField).join(" ") + ")";
+  root.style.setProperty("--intro-field", blank);
+  surface = createIntroSurface(canvas, config);
+  if (surface) {
+    canvas.hidden = false;
+    surface.resize();
+  }
+  name.hidden = false;
+  apply(0);
+  root.dataset.intro = "playing";
+  hero.dataset.intro = "playing";
+
+  function tickIntro(now) {
+    start ??= now;
+    const end = config.endFrame * 1000 / config.fps;
+    const ms = Math.min(now - start, end);
+    apply(ms);
+    if (ms === end) finish();
+    else frame = requestAnimationFrame(tickIntro);
+  }
+
+  frame = requestAnimationFrame(tickIntro);
 }
 
 playHeroIntro();
