@@ -7,8 +7,13 @@
   <meta name="theme-color" content="#10181e">
   <title>Clavin Moras | Software Developer</title>
   <link rel="icon" type="image/webp" href="./assets/clavin-750.webp">
+  <script>
+    // Paint the standing pose on a direct About visit, including a refresh.
+    if (location.hash === "#about") document.documentElement.dataset.screen = "about";
+  </script>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./motion.css">
+  <link rel="stylesheet" href="./walkthrough.css">
   <script src="./motion-config.js" defer></script>
   <script src="./assets/project-textures.js" defer></script>
   <script src="./assets/three-r186.js" defer></script>
@@ -26,10 +31,11 @@
   <!-- Persistent cinematic backdrop responding to camera pushes -->
   <div class="global-backdrop" aria-hidden="true">
     <div class="backdrop-portrait">
-      <img src="./assets/clavin-studio.webp" alt="" class="backdrop-img" width="1774" height="887" fetchpriority="high">
-    </div>
-    <div class="backdrop-eyes-layer">
-      <img src="./assets/clavin-1500.webp" alt="" class="backdrop-eyes-img" width="1500" height="2000" loading="lazy">
+      <img src="./assets/studio-seated.png" alt="" class="backdrop-img" width="960" height="540" fetchpriority="high">
+      <video class="opening-film" width="960" height="540" muted playsinline preload="none" disablepictureinpicture hidden>
+        <source src="./assets/studio-enter.mp4" type="video/mp4">
+        <source src="./assets/studio-enter.webm" type="video/webm">
+      </video>
     </div>
     <div class="backdrop-grain"></div>
     <div class="backdrop-vignette"></div>
@@ -52,7 +58,7 @@
     <!-- 1. Hero Screen -->
     <section class="hero screen hero-screen" id="hero-screen" aria-labelledby="hero-title">
       <figure class="portrait" aria-hidden="true" style="opacity: 0; pointer-events: none; position: absolute;">
-        <img src="./assets/clavin-studio.webp" alt="" width="1774" height="887">
+        <img src="./assets/studio-seated.png" alt="" width="960" height="540">
       </figure>
       <canvas class="hero-trail" aria-hidden="true" hidden></canvas>
       <canvas class="intro-surface" aria-hidden="true" hidden></canvas>
@@ -251,17 +257,19 @@
       </div>
     </section>
 
-    <!-- 3. About Screen (Split layout with sitting film transition and synced cream sweep) -->
+    <!-- 3. About Screen (Split layout with standing film transition and synced cream sweep) -->
     <section class="screen about-screen" id="about" aria-labelledby="about-title">
-      <video class="about-film" poster="./assets/sit-first.png" width="1920" height="1080"
+      <video class="about-film" poster="./assets/studio-seated.png" width="960" height="540"
         preload="none" muted playsinline disablepictureinpicture aria-hidden="true" hidden>
-        <source src="./assets/clavin-about-transition.mp4" type="video/mp4">
-        <source src="./assets/sit.webm" type="video/webm">
+        <source src="./assets/studio-stand.mp4" type="video/mp4">
+        <source src="./assets/studio-stand.webm" type="video/webm">
       </video>
       <div class="about-portrait-stage" aria-hidden="true">
-        <img src="./assets/sit-last.png" alt="Clavin Moras seated in the studio" class="about-portrait-img" width="1920" height="1080">
+        <img src="./assets/studio-folded.png" alt="Clavin’s character standing with folded arms beside the couch" class="about-portrait-img" width="960" height="540">
         <div class="about-portrait-vignette"></div>
       </div>
+      <div class="about-closeup" aria-hidden="true"></div>
+      <img src="./assets/studio-seated.png" class="about-push" alt="" aria-hidden="true" hidden>
       <div class="about-sweep-panel">
         <div class="about-panel-scroll">
           <div class="about-copy">
@@ -337,6 +345,10 @@
 
     <!-- 4. Contact Screen (Close-up eye crop with interactive composer) -->
     <section class="screen contact-screen" id="contact" aria-labelledby="contact-title">
+      <h2 class="visually-hidden" id="contact-title">Contact Clavin</h2>
+      <div class="backdrop-eyes-layer" aria-hidden="true">
+        <img src="./assets/clavin-1500.webp" alt="" class="backdrop-eyes-img" width="1500" height="2000">
+      </div>
       <div class="contact-card-wrap shell">
         <!-- Social channel selector tabs as in reference -->
         <div class="contact-channels" role="tablist" aria-label="Contact channels">
@@ -364,16 +376,13 @@
           <div class="composer-field message-field">
             <label for="contact-message">Tell me about your project</label>
             <textarea id="contact-message" name="message" rows="3" maxlength="4000" placeholder="Write it, or tap Voice or Video to say it"></textarea>
-          </div>
-
-          <div class="composer-media-actions" role="group" aria-label="Media message options">
-            <span class="media-hint">Write it, or tap Voice or Video to say it</span>
-            <div class="media-buttons">
+            <div class="media-buttons" role="group" aria-label="Media message options">
               <button type="button" class="media-btn" data-record="voice"><span class="rec-icon rec-voice"></span>Voice</button>
               <button type="button" class="media-btn" data-record="video"><span class="rec-icon rec-video"></span>Video</button>
               <button type="button" class="media-btn btn-stop" data-stop hidden>Stop recording</button>
             </div>
           </div>
+          <span class="media-hint">Write it, or tap Voice or Video to say it</span>
 
           <div class="recording-preview" hidden></div>
           <p class="contact-status" role="status"></p>

@@ -28,6 +28,12 @@
 
   let caseAnimation;
   let returning = false;
+  let entryRect;
+  let mediaAnimation;
+  let routeVersion = 0;
+  let layoutVersion = 0;
+  const caseTiming = portfolioMotion.case;
+  const narrowCase = matchMedia("(max-width: 900px)");
 
   // Add inset peek clone to each project card
   for (const project of projects) {
@@ -62,20 +68,32 @@
     });
   }
 
-  // View layout buttons: Strip vs Grid
   for (const button of layouts) {
-    button.addEventListener("click", () => {
-      if (list.dataset.layout === button.dataset.view) return;
+    button.addEventListener("click", async () => {
+      const version = ++layoutVersion;
+      const view = button.dataset.view;
       setPressed(layouts, button);
-      list.dataset.layout = button.dataset.view;
-      gallery.refresh({ reset: true });
-
-      if (!reducedMotion.matches && list.dataset.layout === "grid") {
-        projects.filter((project) => !project.hidden).forEach((project, index) => {
-          project.animate(
-            [{ transform: "translateY(2rem)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }],
-            { duration: portfolioMotion.grid.entryMs, delay: index * portfolioMotion.grid.entryStaggerMs, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
-          );
+      const viewport = list.parentElement;
+      viewport.getAnimations().forEach(animation => animation.cancel());
+      if (list.dataset.layout === view) return;
+      if (!reducedMotion.matches) {
+        const departure = viewport.animate([{opacity:1, scale:1}, {opacity:0, scale:.85}], {
+          duration:450, easing:"cubic-bezier(.55,0,1,.45)", fill:"both"
+        });
+        await departure.finished.catch(() => {});
+        departure.cancel();
+        if (version !== layoutVersion) return;
+      }
+      list.dataset.layout = view;
+      gallery.refresh({reset:true});
+      if (reducedMotion.matches) return;
+      viewport.animate([{opacity:0},{opacity:1}], {duration:1600, easing:"linear"});
+      if (view === "grid") {
+        projects.filter(project => !project.hidden).forEach((project,index) => {
+          project.animate([{translate:"0 45%", opacity:0}, {translate:"0 0",opacity:1}], {
+            duration:portfolioMotion.grid.entryMs,
+            delay:Math.floor(index/2)*portfolioMotion.grid.entryStaggerMs, fill:"backwards"
+          });
         });
       }
     });
@@ -83,12 +101,6 @@
 
   function isUnmodifiedClick(event) {
     return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-  }
-
-  // Ensure clean start at Hero screen unless visiting a specific deep link or section
-  if (location.hash === "#work" || location.hash === "#portfolio" || (!location.hash && !sessionStorage.getItem("visited_session"))) {
-    history.replaceState(null, "", "#top");
-    sessionStorage.setItem("visited_session", "true");
   }
 
   let isTransitioning = false;
@@ -116,10 +128,10 @@
 
     if (reducedMotion.matches) {
       if (toWork) {
-        history.pushState(null, "", "#work");
+        if (location.hash !== "#work") history.pushState(null, "", "#work");
         html.dataset.screen = "portfolio";
       } else {
-        history.pushState(null, "", "#top");
+        if (location.hash !== "#top") history.pushState(null, "", "#top");
         html.dataset.screen = "hero";
       }
       isTransitioning = false;
@@ -130,7 +142,7 @@
     if (toWork) {
       // 1. Entering Portfolio from Hero (1.45s continuous cinematic zoom)
       html.classList.add("is-transitioning", "transition-hero-portfolio");
-      history.pushState(null, "", "#work");
+      if (location.hash !== "#work") history.pushState(null, "", "#work");
 
       // Update nav active indicator immediately
       for (const link of navigation) {
@@ -163,37 +175,17 @@
         fill: "forwards"
       });
 
-      // Animate Widescreen Curved Gallery Viewport in (1.45s cubic-bezier(0.16, 1, 0.3, 1))
-      // Scales up from depth (0.72) with progressive unblur to full widescreen CRT portal
-      const viewportAnim = galleryViewport?.animate([
-        { transform: "scale(1.4) translate3d(0, 0, 0)", filter: "blur(20px) brightness(0.2)", opacity: 0 },
-        { transform: "scale(1) translate3d(0, 0, 0)", filter: "blur(0px) brightness(1)", opacity: 1 }
-      ], {
-        duration: 1450,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      // Stagger in compact portfolio bar and footer caption
-      const barAnim = portfolioBar?.animate([
-        { transform: "translate3d(0, -15px, 0)", opacity: 0 },
-        { transform: "translate3d(0, 0, 0)", opacity: 1 }
-      ], {
-        duration: 850,
-        delay: 450,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      const footerAnim = galleryFooter?.animate([
-        { transform: "translate3d(0, 15px, 0)", opacity: 0 },
-        { transform: "translate3d(0, 0, 0)", opacity: 1 }
-      ], {
-        duration: 850,
-        delay: 550,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
+      // Zoom through the selected art first, then resolve the adjoining cards.
+      const activeWidth = list.querySelector(".project:not([hidden])").offsetWidth;
+      const expansion = galleryViewport.clientWidth / Math.max(1,activeWidth);
+      const viewportAnim = galleryViewport.animate([
+        {scale:expansion, opacity:0}, {scale:1, opacity:1}
+      ], {duration:2000 / portfolioMotion.route.speed, delay:200 / portfolioMotion.route.speed,
+        easing:"cubic-bezier(.165,.84,.44,1)", fill:"both"});
+      const toolbarTiming = {duration:900 / portfolioMotion.route.speed,
+        delay:950 / portfolioMotion.route.speed, fill:"both"};
+      const barAnim = portfolioBar.animate([{opacity:0},{opacity:1}],toolbarTiming);
+      const footerAnim = galleryFooter.animate([{opacity:0},{opacity:1}],toolbarTiming);
 
       await Promise.all([
         viewportAnim?.finished.catch(() => {}),
@@ -219,7 +211,7 @@
     } else {
       // 2. Returning to Hero from Portfolio
       html.classList.add("is-transitioning", "transition-portfolio-hero");
-      history.pushState(null, "", "#top");
+      if (location.hash !== "#top") history.pushState(null, "", "#top");
 
       for (const link of navigation) {
         if (link.getAttribute("href") === "#top") {
@@ -239,8 +231,8 @@
       });
 
       const barAnim = portfolioBar?.animate([
-        { opacity: 1, transform: "translate3d(0, 0, 0)" },
-        { opacity: 0, transform: "translate3d(0, -15px, 0)" }
+        { opacity: 1, translate: "0 0" },
+        { opacity: 0, translate: "0 -15px" }
       ], {
         duration: 400,
         easing: "ease",
@@ -277,6 +269,7 @@
       html.classList.remove("is-transitioning", "transition-portfolio-hero");
 
       viewportAnim?.cancel();
+      barAnim?.cancel();
       heroCopyAnim?.cancel();
       heroBottomAnim?.cancel();
 
@@ -360,7 +353,7 @@
       isAboutTransitioning = true;
       html.classList.add("is-transitioning", "transition-about-hero");
       if (location.hash !== "#top" && location.hash !== "") {
-        history.pushState(null, "", "#top");
+        if (location.hash !== "#top") history.pushState(null, "", "#top");
       }
 
       const panelAnim = aboutPanel?.animate([
@@ -452,6 +445,10 @@
   window.navigateSection = navigateSection;
 
   function renderRoute(moveFocus = false, initial = false) {
+    routeVersion++;
+    returning = false;
+    mediaAnimation?.cancel();
+    caseAnimation?.cancel();
     const currentHash = location.hash || "#top";
     const projectIndex = projectLinks.findIndex((link) => link.hash === currentHash);
     const inProject = projectIndex !== -1;
@@ -501,6 +498,10 @@
       }
       document.title = pageTitle;
     }
+  }
+
+  function cardTransform(source, target) {
+    return `translate(${source.x-target.x}px,${source.y-target.y}px) scale(${source.width/target.width},${source.height/target.height})`;
   }
 
   function showCase(index, moveFocus = false) {
@@ -556,12 +557,23 @@
       caseMediaStage.scrollTop = 0;
     }
 
+    if (!reducedMotion.matches) {
+      if (entryRect && entryRect.width > 0) {
+        mediaAnimation = artClone.animate([
+          {transform:cardTransform(entryRect, artClone.getBoundingClientRect())}, {transform:"none"}
+        ], {duration:caseTiming.morphMs / caseTiming.timelineSpeed, easing:"linear"});
+      } else {
+        mediaAnimation = casePreview.animate([{opacity:0, translate:"0 10%"},{opacity:1, translate:"0 0"}],
+          {duration:1600 / caseTiming.timelineSpeed, easing:"linear"});
+      }
+    }
+    entryRect = undefined;
     // Animate side panel slide in with quartic power3.out curve matching 0.910s measurement
     if (!reducedMotion.matches && caseSide) {
       caseAnimation?.cancel();
       const slideFrames = Array.from({ length: 45 }, (_, step) => {
         const factor = (1 - step / 44) ** 4;
-        return { transform: `translateX(${factor * 100}%)` };
+        return { transform: narrowCase.matches ? `translateY(${factor * 100}%)` : `translateX(${factor * 100}%)` };
       });
       caseAnimation = caseSide.animate(slideFrames, {
         duration: portfolioMotion.case.panelMs / portfolioMotion.case.timelineSpeed,
@@ -570,41 +582,53 @@
     }
   }
 
-  // Next Project click
-  nextProject.addEventListener("click", (event) => {
-    if (!isUnmodifiedClick(event)) return;
-    event.preventDefault();
-    history.pushState(null, "", nextProject.hash);
-    renderRoute(true);
-  });
-
-  // Return to work / Back button
-  async function returnToWork() {
+  async function leaveCase(toGallery) {
     if (returning) return;
     returning = true;
-
-    if (!reducedMotion.matches && caseSide) {
-      const exitAnimation = caseSide.animate(
-        [{ transform: "translateX(0)" }, { transform: "translateX(102%)" }],
-        { duration: 450, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }
-      );
-      await exitAnimation.finished.catch(() => {});
+    const version = routeVersion;
+    const destination = toGallery ? "#work" : nextProject.hash;
+    const current = projectLinks.find(link => link.hash === location.hash);
+    if (toGallery && current && !current.parentElement.hidden && list.dataset.layout === "strip") {
+      const visible = projects.filter(project => !project.hidden);
+      gallery.goTo(visible.indexOf(current.parentElement), true);
+      await new Promise(requestAnimationFrame);
     }
-
-    returning = false;
-    history.pushState(null, "", "#work");
-    renderRoute();
+    if (!reducedMotion.matches && version === routeVersion) {
+      const duration = 800 / caseTiming.timelineSpeed;
+      const target = current?.getBoundingClientRect();
+      const picture = casePreview.firstElementChild;
+      const frames = toGallery && target?.width && caseMediaStage.scrollTop === 0
+        ? [{transform:"none"},{transform:cardTransform(target,picture.getBoundingClientRect())}]
+        : [{translate:"0 0",opacity:1},{translate:"0 -10%",opacity:0}];
+      mediaAnimation?.cancel();
+      mediaAnimation = picture.animate(frames,{duration, easing:"ease-in", fill:"forwards"});
+      caseAnimation?.cancel();
+      caseAnimation = caseSide.animate([{transform:"none"},{
+        transform:narrowCase.matches ? "translateY(100%)" : "translateX(100%)"
+      }], {duration, easing:"ease-in", fill:"forwards"});
+      await caseAnimation.finished.catch(() => {});
+    }
+    if (version !== routeVersion) return;
+    history.pushState(null,"",destination);
+    renderRoute(!toGallery);
+    if (toGallery) current?.focus({preventScroll:true});
   }
+
+  nextProject.addEventListener("click", event => {
+    if (!isUnmodifiedClick(event)) return;
+    event.preventDefault();
+    leaveCase(false);
+  });
 
   closeProject.addEventListener("click", (event) => {
     event.preventDefault();
-    returnToWork();
+    leaveCase(true);
   });
 
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && document.documentElement.dataset.screen === "case") {
       event.preventDefault();
-      returnToWork();
+      leaveCase(true);
     }
   });
 
@@ -613,6 +637,7 @@
     link.addEventListener("click", (event) => {
       if (!isUnmodifiedClick(event)) return;
       event.preventDefault();
+      entryRect = link.getBoundingClientRect();
       history.pushState(null, "", link.hash);
       renderRoute(true);
     });

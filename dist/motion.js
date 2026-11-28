@@ -11,7 +11,7 @@ function createGalleryMotion({ list, projects, controls }) {
   const indexLabel = controls.querySelector(".gallery-index");
   const [previous, next] = controls.querySelectorAll("[data-step]");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const widePointer = matchMedia("(min-width: 768px) and (min-height: 540px) and (orientation: landscape) and (pointer: fine)");
+  const widePointer = matchMedia("(min-width: 768px) and (orientation: landscape)");
   const touchPointer = matchMedia("(pointer: coarse)");
 
   let items = [];
@@ -30,6 +30,9 @@ function createGalleryMotion({ list, projects, controls }) {
   let surfaceReady = false;
   let settleTimer;
   let wheeling = false;
+  let wheelStart = 0;
+  let wheelSum = 0;
+  const pitch = () => cardWidth * geometry.pitch / geometry.width;
   let geometry = portfolioMotion.strip.wide;
 
   const clamp = (value, max) => Math.max(0, Math.min(value, max));
@@ -61,18 +64,29 @@ function createGalleryMotion({ list, projects, controls }) {
     if (!selected) return;
     const capTitle = selected.querySelector(".project-caption strong")?.textContent || "";
     const capSub = selected.querySelector(".project-caption small")?.textContent || "";
-    captionTitle.textContent = capTitle;
-    captionType.textContent = capSub;
+    const opacity = Number(getComputedStyle(caption).opacity);
+    const swap = () => {
+      captionTitle.textContent = capTitle;
+      captionType.textContent = capSub;
+    };
     indexLabel.textContent = `${index + 1} / ${items.length}`;
     previous.disabled = !wraps() && index === 0;
     next.disabled = !wraps() && index === lastIndex();
     captionAnimation?.cancel();
-    if (!reduceMotion.matches) {
-      captionAnimation = caption.animate(
-        [{ opacity: .42, translate: "0 .4rem" }, { opacity: 1, translate: "0 0" }],
-        { duration: settings.captionInMs, easing: "cubic-bezier(.16, 1, .3, 1)" }
-      );
+    if (reduceMotion.matches || document.documentElement.dataset.screen !== "portfolio") {
+      swap();
+      return;
     }
+    const fade = caption.animate([{opacity}, {opacity:0}], {
+      duration:settings.captionOutMs * opacity, fill:"both"
+    });
+    captionAnimation = fade;
+    fade.onfinish = () => {
+      if (captionAnimation !== fade) return;
+      swap();
+      fade.cancel();
+      captionAnimation = caption.animate([{opacity:0},{opacity:1}], {duration:settings.captionInMs});
+    };
   }
 
   function showPreview() {
@@ -99,12 +113,9 @@ function createGalleryMotion({ list, projects, controls }) {
       panels.push({ id: item.id, x });
 
       if (useSurface) {
-        const lateral = Math.abs(x) * 2 / Math.max(1, viewWidth);
-        const edge = clamp((lateral - .18) / .94, 1);
-        const curve = edge * edge * (3 - 2 * edge);
-        const flare = 1 + (viewWidth <= 760 ? .24 : .58) * curve * curve;
-        const shift = Math.sign(x) * .017 * viewWidth * curve;
-        item.style.setProperty("--panel-transform", `translate3d(calc(-50% + ${x + shift}px), -50%, 0) scaleY(${flare})`);
+        const edge = clamp((Math.abs(x) * 2 / Math.max(1, viewWidth) - .7) / .3, 1);
+        const flare = 1 + .65 * edge ** 3;
+        item.style.setProperty("--panel-transform", `translate3d(calc(-50% + ${x}px), -50%, 0) scaleY(${flare})`);
         item.style.setProperty("--panel-events", distance > 2.35 ? "none" : "auto");
         return;
       }
@@ -180,13 +191,22 @@ function createGalleryMotion({ list, projects, controls }) {
     requestFrame();
   }
 
-  function applyWheel(delta) {
+  function applyWheel(pixels) {
+    if (!wheeling) {
+      wheelStart = Math.round(target);
+      wheelSum = 0;
+    }
+    wheelSum += pixels;
     wheeling = true;
     clearTimeout(settleTimer);
-    goTo(target + delta);
+    goTo(target + pixels / Math.max(1, pitch()));
     settleTimer = setTimeout(() => {
       wheeling = false;
-      goTo(Math.round(target));
+      const direction = Math.sign(wheelSum);
+      let anchor = Math.round(target);
+      if ((anchor - position) * direction < 0 && Math.abs(velocity) > settings.slow) anchor += direction;
+      if (anchor === wheelStart && Math.abs(wheelSum) >= settings.wheelThreshold) anchor += direction;
+      goTo(anchor);
     }, settings.wheelSettleMs);
   }
 
@@ -251,9 +271,13 @@ function createGalleryMotion({ list, projects, controls }) {
   });
 
   // Global mouse wheel listener for momentum 3D strip scrolling & cinematic screen transitions
-  let lastHeroTransition = 0;
+  let lastWheelAt = -Infinity;
 
   window.addEventListener("wheel", (event) => {
+    if (event.ctrlKey || event.defaultPrevented) return;
+    const now = performance.now();
+    const freshWheel = now - lastWheelAt > 220;
+    lastWheelAt = now;
     const screen = document.documentElement.dataset.screen;
     const heroScreen = document.querySelector(".hero-screen");
     const isIntro = heroScreen?.dataset.intro === "waiting" || heroScreen?.dataset.intro === "playing" || document.documentElement.dataset.intro;
@@ -270,9 +294,7 @@ function createGalleryMotion({ list, projects, controls }) {
       // Natural downward scroll on Hero triggers the smooth zoom-in transition into Work
       if (event.deltaY > 0) {
         event.preventDefault();
-        const now = performance.now();
-        if (now - lastHeroTransition > 500) {
-          lastHeroTransition = now;
+        if (freshWheel) {
           if (typeof window.transitionHeroToPortfolio === "function") {
             window.transitionHeroToPortfolio(true);
           } else if (typeof window.navigateSection === "function") {
@@ -292,31 +314,13 @@ function createGalleryMotion({ list, projects, controls }) {
 
     if (event.ctrlKey) return;
 
-    // Check if scrolling back up into hero:
-    // If target is at card 0 and user scrolls upward deliberately
-    if (event.deltaY < -20 && Math.abs(event.deltaY) > Math.abs(event.deltaX) * 1.5 && target <= 0.05 && Math.abs(velocity) < 0.25) {
-      const now = performance.now();
-      if (now - lastHeroTransition > 500) {
-        lastHeroTransition = now;
-        event.preventDefault();
-        if (typeof window.transitionHeroToPortfolio === "function") {
-          window.transitionHeroToPortfolio(false);
-          return;
-        } else if (typeof window.navigateSection === "function") {
-          window.navigateSection("#top");
-          return;
-        }
-      }
-    }
-
     // Use greater magnitude axis so both vertical wheel and horizontal swipe work seamlessly
     const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-    if (Math.abs(delta) < 2) return;
+    if (!delta) return;
 
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? window.innerHeight : 1;
-    const factor = cardWidth * geometry.pitch / geometry.width;
-    applyWheel(delta * unit / Math.max(1, factor * 0.9));
+    applyWheel(delta * unit);
   }, { passive: false });
 
   // Touch swipe support for smooth mobile gestures between Hero and Portfolio
@@ -360,7 +364,7 @@ function createGalleryMotion({ list, projects, controls }) {
 
   // Keyboard navigation between Hero and Portfolio
   window.addEventListener("keydown", (event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target?.closest("input, textarea, select, [contenteditable='true']")) return;
     const screen = document.documentElement.dataset.screen;
     if (document.documentElement.classList.contains("is-transitioning")) return;
@@ -370,7 +374,7 @@ function createGalleryMotion({ list, projects, controls }) {
       if (typeof window.transitionHeroToPortfolio === "function") {
         window.transitionHeroToPortfolio(true);
       }
-    } else if (screen === "portfolio" && ["ArrowUp", "PageUp", "Home"].includes(event.key) && target <= 0.05) {
+    } else if (screen === "portfolio" && ["ArrowUp", "PageUp", "Home", "Escape"].includes(event.key) && (animated() || list.scrollTop === 0)) {
       event.preventDefault();
       if (typeof window.transitionHeroToPortfolio === "function") {
         window.transitionHeroToPortfolio(false);
@@ -419,18 +423,18 @@ function createGalleryMotion({ list, projects, controls }) {
 
     const elapsed = Math.max(1, event.timeStamp - gesture.time);
     const vel = (event.clientX - gesture.lastX) / elapsed;
-    gesture.velocity = Math.max(-1.8, Math.min(1.8, vel));
+    gesture.velocity = vel * 1000 / Math.max(1, pitch());
     gesture.time = event.timeStamp;
     gesture.lastX = event.clientX;
     if (event.cancelable) event.preventDefault();
-    goTo(gesture.position - horizontal / Math.max(1, cardWidth * 0.85));
+    goTo(gesture.position - horizontal / Math.max(1, pitch()));
   }, { passive: false });
 
   function endGesture(event) {
     if (!gesture || event.pointerId !== gesture.id) return;
     if (gesture.active) {
       const recent = event.timeStamp - gesture.time < 120 && event.type === "pointerup";
-      const throwDistance = recent ? gesture.velocity * 120 / cardWidth : 0;
+      const throwDistance = recent ? Math.max(-1, Math.min(1, gesture.velocity * .2)) : 0;
       goTo(Math.round(target - throwDistance));
       delete work.dataset.dragging;
     }
@@ -439,7 +443,9 @@ function createGalleryMotion({ list, projects, controls }) {
 
   window.addEventListener("pointerup", endGesture);
   window.addEventListener("pointercancel", endGesture);
-  viewport.addEventListener("lostpointercapture", endGesture);
+  viewport.addEventListener("lostpointercapture", event => {
+    if (event.target === viewport) endGesture(event);
+  });
 
   list.addEventListener("click", (event) => {
     if (!suppressClick || event.detail === 0) return;
@@ -477,6 +483,8 @@ function createMotionCursor() {
     delete cursor.dataset.pressed;
     delete root.dataset.galleryPointer;
     point = undefined;
+    root.style.removeProperty("--orbit-x");
+    root.style.removeProperty("--orbit-y");
     motionFrames.cancel(draw);
   }
 
@@ -494,6 +502,8 @@ function createMotionCursor() {
       header.style.setProperty("--pointer-x", `${headerX * 100}%`);
       header.style.setProperty("--pointer-light", String(1 - headerY * 0.7));
     }
+    root.style.setProperty("--orbit-x", String(2 * headerX - 1));
+    root.style.setProperty("--orbit-y", String(1 - 2 * headerY));
     cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
     const headerMoving = Math.abs(aimX - headerX) + Math.abs(aimY - headerY) > portfolioMotion.pointer.snap;
@@ -577,7 +587,7 @@ function createHeroTrail() {
       context.moveTo(previous.x, previous.y);
       context.lineTo(point.x, point.y);
       context.stroke();
-      context.fillStyle = `rgba(169, 238, 219, ${amount * .4})`;
+      context.fillStyle = `rgba(26, 18, 12, ${amount * .68})`;
       for (const [x, y] of point.grain) context.fillRect(point.x + x, point.y + y, 1.2, 1.2);
     }
     motionFrames.request(draw, now);

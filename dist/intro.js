@@ -102,6 +102,23 @@ async function playHeroIntro() {
   if (reduced.matches || !onHome() || document.hidden) return;
 
   const config = portfolioMotion.intro;
+  const openingFilm = document.querySelector(".opening-film");
+  let openingStarted = false;
+  let openingDone = false;
+  function showSeatedFrame() {
+    openingDone = true;
+    openingFilm.hidden = true;
+    openingFilm.pause();
+    portrait.style.removeProperty("visibility");
+  }
+  function playEntrance() {
+    openingStarted = true;
+    openingFilm.play().then(() => {
+      if (controls.signal.aborted) return;
+      openingFilm.hidden = false;
+      portrait.style.visibility = "hidden";
+    }).catch(showSeatedFrame);
+  }
   const [firstName, lastName] = name.querySelectorAll("span");
   const [portfolio, about, contact] = header.querySelectorAll("nav a");
   const inks = {
@@ -132,6 +149,7 @@ async function playHeroIntro() {
   function finish() {
     if (controls.signal.aborted) return;
     controls.abort();
+    showSeatedFrame();
     clearTimeout(assetTimeout);
     cancelAnimationFrame(frame);
     const moveFocus = document.activeElement === skip;
@@ -158,6 +176,9 @@ async function playHeroIntro() {
   root.dataset.intro = "waiting";
   hero.dataset.intro = "waiting";
 
+  openingFilm.preload = "auto";
+  openingFilm.addEventListener("ended", showSeatedFrame, options);
+  openingFilm.addEventListener("error", showSeatedFrame, options);
   skip.addEventListener("click", finish, options);
   reduced.addEventListener("change", finish, options);
   window.addEventListener("hashchange", finish, options);
@@ -201,6 +222,7 @@ async function playHeroIntro() {
     };
     const room = introBezier(clamp((ms - config.room.startMs) / config.room.durationMs), config.room.ease);
     const photo = sample("portrait");
+    if (photo > 0 && !openingStarted) playEntrance();
     const color = sample("color");
     root.style.setProperty("--portrait-reveal", photo);
     root.style.setProperty("--portrait-color", color);
@@ -242,7 +264,8 @@ async function playHeroIntro() {
     const end = config.endFrame * 1000 / config.fps;
     const ms = Math.min(now - start, end);
     apply(ms);
-    if (ms === end) finish();
+    const timedOut = now - start >= end + portfolioMotion.body.aboutFilm.stallMs;
+    if (ms === end && (openingDone || timedOut)) finish();
     else frame = requestAnimationFrame(tickIntro);
   }
 

@@ -41,7 +41,7 @@ const portfolioMotion = Object.freeze({
     fps: 60,
     reviewWidth: 1470,
     reviewHeight: 776,
-    homeOrigin: [1045, 227.5],
+    homeOrigin: [598, 209],
     aboutEyes: seatedEyes,
     eyeSpanRatio: Math.hypot(34, 3) / seatedEyes.span,
     eyeRollDelta: Math.atan2(-3, 34) * 180 / Math.PI - seatedEyes.roll,
@@ -49,10 +49,12 @@ const portfolioMotion = Object.freeze({
     // unavailable; the local portrait shares the measured header follow.
     home: Object.freeze({ x: 1.1, y: 1.6, roll: .19, zoom: .007 }),
     aboutFilm: Object.freeze({
-      playbackRate: 1.3,
+      // Studio markers are relative to the shared seated frame (Blender frame 85).
+      playbackRate: 1,
+      walkStartSec: (118 - 85) / 24,
+      walkEndSec: (151 - 85) / 24,
+      panelCueSec: (148 - 85) / 24,
       stallMs: 1800,
-      overlapSec: .14,
-      fadeOutMs: 220,
       cutMs: 300
     }),
     aboutSweepDistance: .8,
@@ -103,7 +105,7 @@ const portfolioMotion = Object.freeze({
   }),
   pointer: Object.freeze({ followAt60Hz: .06, snap: .0005 }),
   strip: Object.freeze({ wheelRate: 6, dragRate: 19.5, glideRate: 4.7, wheelSettleMs: 150,
-    previewVelocity: .2, previewOffset: .04, dragThresholdPx: 5, captionInMs: 800,
+    previewVelocity: .2, previewOffset: .04, dragThresholdPx: 5, captionInMs: 800, captionOutMs: 300, wheelThreshold: 60, slow: 1,
     wide: Object.freeze({ width: 51.3, height: 31.8, pitch: 54.9, focusWidth: 53, focusHeight: 33.5 }),
     narrow: Object.freeze({ width: 30, height: 18.6, pitch: 32.4, focusWidth: 31, focusHeight: 19.6 }) }),
   grid: Object.freeze({ followRate: 7, entryMs: 450, entryStaggerMs: 130, shade: .55 }),

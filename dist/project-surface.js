@@ -9,54 +9,55 @@ function createProjectSurface(canvas, onStatus) {
   }
   renderer.setClearColor(0, 0);
 
+  // Apply the recorded screen-space lens to each card, including its alpha edges.
+  // The oversize quad leaves room for the red and blue fringes outside the art.
   const vertexSource = `
     in vec2 uv;
-    uniform vec2 uViewport;
-    uniform vec2 uSize;
+    uniform vec2 uViewport, uSize;
     uniform float uCenter;
-    uniform float uBend;
-    out vec2 vUv;
-    out float vEdge;
-
+    out vec2 screenPoint;
     void main() {
-      float horizontal = (uCenter + (uv.x - .5) * uSize.x) * 2.0 / uViewport.x;
-      float edge = smoothstep(.18, 1.12, abs(horizontal));
-      float flare = 1.0 + uBend * edge * edge;
-      float x = horizontal + sign(horizontal) * .034 * edge * uBend / .58;
-      float y = (uv.y - .5) * 2.0 * uSize.y * flare / uViewport.y;
-      gl_Position = vec4(x, y, 0.0, 1.0);
-      vUv = vec2(uv.x, 1.0 - uv.y);
-      vEdge = edge;
-    }
-  `;
+      vec2 span = vec2(uSize.x + .029 * uViewport.x, uSize.y * 1.70);
+      screenPoint = (uv - .5) * span + vec2(uCenter, 0.);
+      gl_Position = vec4(2. * screenPoint / uViewport, 0., 1.);
+    }`;
   const fragmentSource = `
-    precision mediump float;
+    precision highp float;
     uniform sampler2D uImage;
-    uniform float uSpeed;
-    in vec2 vUv;
-    in float vEdge;
+    uniform vec2 uViewport, uSize;
+    uniform float uCenter, uSpeed;
+    in vec2 screenPoint;
     out vec4 fragColor;
 
-    void main() {
-      float warp = vEdge * vEdge * .007;
-      vec2 uv = vUv + vec2((vUv.y - .5) * uSpeed * warp, (vUv.y - .5) * warp);
-      vec3 color = texture(uImage, uv).rgb;
-      float reflection = .055 * pow(vEdge, 3.0) * (1.0 - vUv.y);
-      color = color * (1.0 - .21 * vEdge) + reflection * vec3(.61, .94, 1.0);
-      float side = min(vUv.x, 1.0 - vUv.x);
-      color += vec3(.26, .69, .72) * .3 * vEdge * (1.0 - smoothstep(.0, .011, side));
-      fragColor = vec4(color, 1.0);
+    vec4 sampleCard(vec2 pos, float bias) {
+      vec2 uv = (pos - vec2(uCenter, 0.)) / uSize;
+      uv = vec2(.5 + uv.x, .5 - uv.y);
+      vec4 pixel = texture(uImage, uv, bias);
+      vec2 inside = step(vec2(0.), uv) * step(uv, vec2(1.));
+      return pixel * inside.x * inside.y;
     }
-  `;
+    void main() {
+      float radial = abs(screenPoint.x) * 2. / uViewport.x;
+      float edge = pow(clamp((radial - .7) / .3, 0., 1.), 3.);
+      float flare = 1. + .65 * edge;
+      float fringe = .029 * edge;
+      float bias = edge * (3.1 + 1.8 * abs(uSpeed));
+      vec2 p = vec2(screenPoint.x, screenPoint.y / flare);
+      vec4 green = sampleCard(p, bias);
+      vec4 red = sampleCard(p * vec2(1. - fringe * .5, 1. / (1. + fringe)), bias);
+      vec4 blue = sampleCard(p * vec2(1. + fringe * .5, 1. / (1. - fringe)), bias);
+      float alpha = max(green.a, max(red.a, blue.a));
+      if (alpha == 0.) discard;
+      fragColor = vec4(red.r, green.g, blue.b, alpha);
+    }`;
 
   const scene = new Scene();
   const camera = new Camera();
-  const geometry = new PlaneGeometry(1, 1, 36, 1);
+  const geometry = new PlaneGeometry(1, 1);
   const loader = new TextureLoader();
   const meshes = new Map();
   const viewport = new Vector2();
   const size = new Vector2();
-  const bend = { value: 0 };
   const speed = { value: 0 };
   let ready = false;
   let pixelRatio;
@@ -68,7 +69,7 @@ function createProjectSurface(canvas, onStatus) {
       vertexShader: vertexSource, fragmentShader: fragmentSource, glslVersion: GLSL3,
       uniforms: {
         uViewport: { value: viewport }, uSize: { value: size }, uCenter: { value: 0 },
-        uBend: bend, uSpeed: speed, uImage: { value: texture }
+        uSpeed: speed, uImage: { value: texture }
       }
     });
     const mesh = new Mesh(geometry, material);
@@ -104,7 +105,6 @@ function createProjectSurface(canvas, onStatus) {
       }
 
       size.set(cardWidth, cardHeight);
-      bend.value = width <= 760 ? .24 : .58;
       speed.value = Math.tanh(movement);
       for (const mesh of meshes.values()) mesh.visible = false;
       for (const { id, x } of panels) {

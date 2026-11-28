@@ -26,7 +26,7 @@
 }
 
 html[data-intro] .global-backdrop { background: var(--intro-field, #212121); }
-html[data-intro] .backdrop-img {
+html[data-intro] :is(.backdrop-img, .opening-film) {
   opacity: var(--portrait-reveal, 0);
   filter: saturate(var(--portrait-color, 0)) brightness(var(--portrait-exposure, 0));
 }
@@ -53,6 +53,7 @@ html[data-intro="waiting"] :is(.site-header, .hero-stage-title, .hero-bottom) {
   opacity: 0;
 }
 
+.opening-film,
 .body-bridge,
 .backdrop-img {
   width: 100%;
@@ -61,6 +62,10 @@ html[data-intro="waiting"] :is(.site-header, .hero-stage-title, .hero-bottom) {
   object-position: 58% 52%;
   display: block;
 }
+
+.opening-film { position: absolute; inset: 0; }
+.opening-film[hidden], .about-film[hidden] { display: none; }
+.opening-film, .backdrop-img, .about-film, .about-portrait-img { object-position: 50% 50%; }
 
 .body-bridge {
   position: absolute;
@@ -257,7 +262,7 @@ html.transition-hero-about .backdrop-portrait {
 }
 
 html[data-screen="about"] .about-screen[data-about-film] .about-portrait-stage {
-  opacity: var(--film-stage-ready, 0);
+  opacity: 0;
   transition: none;
 }
 
@@ -754,7 +759,7 @@ html[data-screen="about"] .about-screen[data-about-film] {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 58% 52%;
+  object-position: 50% 50%;
   pointer-events: none;
   opacity: 0;
   will-change: opacity;
@@ -775,7 +780,7 @@ html[data-screen="about"] .about-screen[data-about-film] {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 58% 52%;
+  object-position: 50% 50%;
   display: block;
   transform: translate3d(0, 0, 0) scale(1);
   transition: transform 1.4s cubic-bezier(0.25, 1, 0.35, 1);
@@ -783,7 +788,7 @@ html[data-screen="about"] .about-screen[data-about-film] {
 }
 
 html[data-screen="about"] .about-portrait-img {
-  transform: translate3d(-25vw, 0, 0) scale(1);
+  transform: none;
 }
 
 html[data-screen="about"] .about-screen[data-about-film] .about-portrait-img {
@@ -822,7 +827,7 @@ html[data-screen="about"] .about-sweep-panel {
   transform: translateX(0);
 }
 
-html[data-screen="about"] .about-screen[data-about-film] .about-sweep-panel {
+html[data-screen="about"] .about-screen[data-about-film]:not([data-panel-revealed]) .about-sweep-panel {
   transform: translateX(102%);
   transition: none;
 }
@@ -1450,11 +1455,13 @@ html[data-screen="case"] .case-side-panel {
     transition: transform 0.85s cubic-bezier(0.25, 1, 0.35, 1);
   }
   html[data-screen="about"] .about-sweep-panel { transform: translateY(0); }
-  html[data-screen="about"] .about-screen[data-about-film] .about-sweep-panel { transform: translateY(102%); }
+  html[data-screen="about"] .about-screen[data-about-film]:not([data-panel-revealed]) .about-sweep-panel { transform: translateY(102%); }
   .about-panel-scroll::before { content: ""; display: block; height: 48svh; }
   .about-copy { min-height: 52svh; padding-block-start: var(--gutter); background: var(--paper); }
   .about-portrait-stage { inset: 0; width: 100vw; height: 100vh; }
-  html[data-screen="about"] .about-portrait-img { transform: translate3d(0, -10svh, 0) scale(1); }
+  .backdrop-img, .opening-film { object-position: 66% 50%; }
+  .about-film { object-position: calc(66% - 50% * var(--studio-walk, 0)) 50%; }
+  html[data-screen="about"] .about-portrait-img { object-position: 16% 50%; transform: none; }
   .about-stats-grid { grid-template-columns: 1fr; }
   .about-pillars { grid-template-columns: 1fr; }
   .composer-grid { grid-template-columns: 1fr; }
