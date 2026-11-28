@@ -31,11 +31,9 @@
   <!-- Persistent cinematic backdrop responding to camera pushes -->
   <div class="global-backdrop" aria-hidden="true">
     <div class="backdrop-portrait">
-      <img src="./assets/studio-seated.png" alt="" class="backdrop-img" width="960" height="540" fetchpriority="high">
-      <video class="opening-film" width="960" height="540" muted playsinline preload="none" disablepictureinpicture hidden>
-        <source src="./assets/studio-enter.mp4" type="video/mp4">
-        <source src="./assets/studio-enter.webm" type="video/webm">
-      </video>
+      <img src="./assets/sit-first.png" alt="" class="backdrop-img" width="1920" height="1080" fetchpriority="high">
+      <div class="developing-subject"></div>
+      <div class="window-light"></div>
     </div>
     <div class="backdrop-grain"></div>
     <div class="backdrop-vignette"></div>
@@ -57,9 +55,14 @@
   <main id="main">
     <!-- 1. Hero Screen -->
     <section class="hero screen hero-screen" id="hero-screen" aria-labelledby="hero-title">
-      <figure class="portrait" aria-hidden="true" style="opacity: 0; pointer-events: none; position: absolute;">
-        <img src="./assets/studio-seated.png" alt="" width="960" height="540">
-      </figure>
+      <svg width="0" height="0" class="ink-definitions" aria-hidden="true"><defs>
+        <filter id="name-liquid" x="-20%" y="-60%" width="140%" height="220%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency=".008 .021" numOctaves="2" seed="3" result="ink-flow"/>
+          <feMorphology in="SourceGraphic" operator="dilate" radius="0" result="wet"/>
+          <feGaussianBlur in="wet" stdDeviation="0" result="soft"/>
+          <feDisplacementMap in="soft" in2="ink-flow" xChannelSelector="R" yChannelSelector="G" scale="0"/>
+        </filter>
+      </defs></svg>
       <canvas class="hero-trail" aria-hidden="true" hidden></canvas>
       <canvas class="intro-surface" aria-hidden="true" hidden></canvas>
       <div class="intro-name shell" aria-hidden="true" hidden>
@@ -259,17 +262,14 @@
 
     <!-- 3. About Screen (Split layout with standing film transition and synced cream sweep) -->
     <section class="screen about-screen" id="about" aria-labelledby="about-title">
-      <video class="about-film" poster="./assets/studio-seated.png" width="960" height="540"
-        preload="none" muted playsinline disablepictureinpicture aria-hidden="true" hidden>
-        <source src="./assets/studio-stand.mp4" type="video/mp4">
-        <source src="./assets/studio-stand.webm" type="video/webm">
+      <video class="about-film" poster="./assets/clavin-face-start.png" width="1920" height="1014"
+        preload="metadata" muted playsinline disablepictureinpicture aria-hidden="true" hidden>
+        <source src="./assets/clavin-face-push.mp4" type="video/mp4">
       </video>
       <div class="about-portrait-stage" aria-hidden="true">
-        <img src="./assets/studio-folded.png" alt="Clavin’s character standing with folded arms beside the couch" class="about-portrait-img" width="960" height="540">
+        <img src="./assets/clavin-face-land.png" alt="Close-up of Clavin Moras" class="about-portrait-img" width="1920" height="1014">
         <div class="about-portrait-vignette"></div>
       </div>
-      <div class="about-closeup" aria-hidden="true"></div>
-      <img src="./assets/studio-seated.png" class="about-push" alt="" aria-hidden="true" hidden>
       <div class="about-sweep-panel">
         <div class="about-panel-scroll">
           <div class="about-copy">

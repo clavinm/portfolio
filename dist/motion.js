@@ -17,6 +17,7 @@ function createGalleryMotion({ list, projects, controls }) {
   let items = [];
   let position = 0;
   let velocity = 0;
+  let pull = 0;
   let target = 0;
   let selection = -1;
   let previewed;
@@ -101,7 +102,10 @@ function createGalleryMotion({ list, projects, controls }) {
   }
 
   function drawStrip(movement = 0) {
-    const step = cardWidth * geometry.pitch / geometry.width;
+    // The original pushes the strip back in camera Z as its speed rises.
+    // Its perspective projection multiplies card size and pitch by (1 - pull).
+    const projection = 1 - pull;
+    const step = pitch() * projection;
     const panels = [];
     const useSurface = surfaceReady && animated();
 
@@ -115,7 +119,7 @@ function createGalleryMotion({ list, projects, controls }) {
       if (useSurface) {
         const edge = clamp((Math.abs(x) * 2 / Math.max(1, viewWidth) - .7) / .3, 1);
         const flare = 1 + .65 * edge ** 3;
-        item.style.setProperty("--panel-transform", `translate3d(calc(-50% + ${x}px), -50%, 0) scaleY(${flare})`);
+        item.style.setProperty("--panel-transform", `translate3d(calc(-50% + ${x}px), -50%, 0) scale(${projection}, ${projection * flare})`);
         item.style.setProperty("--panel-events", distance > 2.35 ? "none" : "auto");
         return;
       }
@@ -123,7 +127,7 @@ function createGalleryMotion({ list, projects, controls }) {
       const y = distance * distance * 4;
       const z = -distance * 68;
       const angle = Math.max(-46, Math.min(46, offset * -23));
-      const scale = 1 - distance * .038;
+      const scale = projection * (1 - distance * .038);
       item.style.setProperty("--panel-transform", `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), ${z}px) rotateY(${angle}deg) scale(${scale})`);
       item.style.setProperty("--panel-layer", String(100 - Math.round(distance * 20)));
       item.style.setProperty("--panel-opacity", String(Math.max(.2, 1 - distance * .2)));
@@ -133,7 +137,7 @@ function createGalleryMotion({ list, projects, controls }) {
     });
 
     if (useSurface) {
-      surface.draw(panels, viewWidth, viewHeight, cardWidth, cardWidth * geometry.height / geometry.width, movement);
+      surface.draw(panels, viewWidth, viewHeight, cardWidth * projection, cardWidth * projection * geometry.height / geometry.width, movement);
       focusFrame.style.setProperty("--focus-level", String(1 - Math.abs(position - Math.round(position)) * .7));
     }
 
@@ -166,7 +170,15 @@ function createGalleryMotion({ list, projects, controls }) {
     const rate = gesture?.active ? settings.dragRate : wheeling ? settings.wheelRate : settings.glideRate;
     ({ position, velocity } = dampedStep(position, velocity, target, rate, elapsed));
 
-    if (Math.abs(target - position) < .001 && Math.abs(velocity) < .01) {
+    const depth = settings.pull;
+    const goalDepth = depth.max * (1 - Math.exp(-Math.abs(velocity) / depth.speed));
+    pull += (goalDepth - pull) * motionFollow(goalDepth > pull ? depth.follow : depth.release, elapsed);
+    if (Math.abs(pull - goalDepth) < .0001) pull = goalDepth;
+    const spread = 2 * depth.frameSpread * Math.min(Math.abs(velocity) * .6, 1);
+    focusFrame.style.width = (geometry.focusWidth + spread) * cardWidth / geometry.width + "px";
+    focusFrame.style.height = (geometry.focusHeight + spread) * cardWidth / geometry.width + "px";
+    if (Math.abs(target - position) < .0001 && Math.abs(velocity) < .001 && pull < .0001) {
+      pull = 0;
       position = target;
       velocity = 0;
     } else {
@@ -242,6 +254,7 @@ function createGalleryMotion({ list, projects, controls }) {
       position = reset ? 0 : wraps() ? target : clamp(target, lastIndex());
       target = position;
       velocity = 0;
+      pull = 0;
       drawStrip();
     } else {
       if (previewed) delete previewed.dataset.preview;
@@ -393,7 +406,7 @@ function createGalleryMotion({ list, projects, controls }) {
       lastX: event.clientX,
       time: event.timeStamp,
       velocity: 0,
-      position: target,
+      position,
       active: false
     };
   });

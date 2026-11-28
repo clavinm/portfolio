@@ -1,4 +1,4 @@
-function createIntroSurface(canvas, config) {
+function createIntroSurface(canvas, config, image) {
   if (typeof PortfolioThree === "undefined") return null;
   const { Camera, GLSL3, Mesh, PlaneGeometry, RawShaderMaterial, Scene, Vector2, WebGLRenderer } = PortfolioThree;
   let renderer;
@@ -11,11 +11,15 @@ function createIntroSurface(canvas, config) {
   const resolution = new Vector2();
   const portrait = { value: 0 };
   const clearDots = { value: 0 };
+  const texture = location.protocol === "file:" ? null : new PortfolioThree.TextureLoader().load(image.currentSrc || image.src);
+  const layout = new Vector2();
   const geometry = new PlaneGeometry(2, 2);
   const material = new RawShaderMaterial({
     glslVersion: GLSL3,
     uniforms: {
-      uResolution: { value: resolution },
+      uResolution: { value: resolution }, uCrop: {value: layout},
+      uPhoto: {value: texture}, uHasPhoto: {value: Boolean(texture)},
+      uAnchor: {value: .5},
       uPortrait: portrait,
       uClearDots: clearDots,
       uDensity: { value: config.dotsPerHeight },
@@ -29,7 +33,10 @@ function createIntroSurface(canvas, config) {
     `,
     fragmentShader: `
       precision highp float;
-      uniform vec2 uResolution;
+      uniform vec2 uResolution, uCrop;
+      uniform sampler2D uPhoto;
+      uniform bool uHasPhoto;
+      uniform float uAnchor;
       uniform float uPortrait;
       uniform float uClearDots;
       uniform float uDensity;
@@ -42,8 +49,13 @@ function createIntroSurface(canvas, config) {
         float seed = fract(sin(dot(cell, vec2(93.21, 41.73))) * 43758.54);
         float dotMask = 1.0 - smoothstep(.11, .42, length(fract(tile) - .5));
         float develop = smoothstep(seed - .17, seed + .17, uPortrait);
-        float alpha = dotMask * develop * uPortrait * (1.0 - uClearDots) * uStrength;
-        fragColor = vec4(.66, .88, .92, alpha);
+        vec2 uv = gl_FragCoord.xy / uResolution;
+        vec2 offset = vec2(uAnchor, .5) * (1. - uCrop);
+        float light = uHasPhoto ? dot(texture(uPhoto, uv*uCrop+offset).rgb, vec3(.2126,.7152,.0722)) : .5;
+        float speck = fract(sin(dot(gl_FragCoord.xy, vec2(13.31, 81.13))) * 15371.721);
+        float alpha = develop * uPortrait * (1.0 - uClearDots) *
+                      smoothstep(1. - light, 1., speck) * (.55 + dotMask * uStrength);
+        fragColor = vec4(vec3(.40 + light * .55), alpha);
       }
     `
   });
@@ -59,6 +71,10 @@ function createIntroSurface(canvas, config) {
       renderer.setPixelRatio(window.devicePixelRatio);
       renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
       renderer.getDrawingBufferSize(resolution);
+      const aspect = resolution.x / resolution.y;
+      const source = image.naturalWidth / image.naturalHeight;
+      layout.set(Math.min(1, aspect/source), Math.min(1, source/aspect));
+      material.uniforms.uAnchor.value = parseFloat(getComputedStyle(image).objectPosition) / 100;
     },
     draw(portraitProgress, clearProgress) {
       portrait.value = portraitProgress;
@@ -66,6 +82,7 @@ function createIntroSurface(canvas, config) {
       renderer.render(scene, camera);
     },
     dispose() {
+      texture?.dispose();
       geometry.dispose();
       material.dispose();
       renderer.dispose();
@@ -102,23 +119,9 @@ async function playHeroIntro() {
   if (reduced.matches || !onHome() || document.hidden) return;
 
   const config = portfolioMotion.intro;
-  const openingFilm = document.querySelector(".opening-film");
-  let openingStarted = false;
-  let openingDone = false;
-  function showSeatedFrame() {
-    openingDone = true;
-    openingFilm.hidden = true;
-    openingFilm.pause();
-    portrait.style.removeProperty("visibility");
-  }
-  function playEntrance() {
-    openingStarted = true;
-    openingFilm.play().then(() => {
-      if (controls.signal.aborted) return;
-      openingFilm.hidden = false;
-      portrait.style.visibility = "hidden";
-    }).catch(showSeatedFrame);
-  }
+  const inkSpread = document.querySelector("#name-liquid feMorphology");
+  const inkBlur = document.querySelector("#name-liquid feGaussianBlur");
+  const displacement = document.querySelector("#name-liquid feDisplacementMap");
   const [firstName, lastName] = name.querySelectorAll("span");
   const [portfolio, about, contact] = header.querySelectorAll("nav a");
   const inks = {
@@ -149,7 +152,7 @@ async function playHeroIntro() {
   function finish() {
     if (controls.signal.aborted) return;
     controls.abort();
-    showSeatedFrame();
+
     clearTimeout(assetTimeout);
     cancelAnimationFrame(frame);
     const moveFocus = document.activeElement === skip;
@@ -176,9 +179,6 @@ async function playHeroIntro() {
   root.dataset.intro = "waiting";
   hero.dataset.intro = "waiting";
 
-  openingFilm.preload = "auto";
-  openingFilm.addEventListener("ended", showSeatedFrame, options);
-  openingFilm.addEventListener("error", showSeatedFrame, options);
   skip.addEventListener("click", finish, options);
   reduced.addEventListener("change", finish, options);
   window.addEventListener("hashchange", finish, options);
@@ -222,7 +222,6 @@ async function playHeroIntro() {
     };
     const room = introBezier(clamp((ms - config.room.startMs) / config.room.durationMs), config.room.ease);
     const photo = sample("portrait");
-    if (photo > 0 && !openingStarted) playEntrance();
     const color = sample("color");
     root.style.setProperty("--portrait-reveal", photo);
     root.style.setProperty("--portrait-color", color);
@@ -231,15 +230,23 @@ async function playHeroIntro() {
     root.style.setProperty("--masthead-reveal", sample("brand"));
 
     const nameExit = sample("nameExit");
+    const distortion = Math.max(1 - sample("firstName"), nameExit);
+    const em = parseFloat(getComputedStyle(name).fontSize);
+    displacement.setAttribute("scale", String(em * distortion));
+    inkSpread.setAttribute("radius", String(em * distortion * .08));
+    inkBlur.setAttribute("stdDeviation", String(em * distortion * .025));
     for (const [key, ink] of Object.entries(inks)) {
       const entry = sample(key);
       const remaining = 1 - entry;
       const exit = ink.parentElement === name ? nameExit : 0;
-      ink.style.setProperty("--ink-opacity", entry * (1 - exit));
+      const liquid = ink.parentElement === name || ink.classList.contains("title-word");
+      ink.style.setProperty("--ink-opacity", (liquid ? Math.min(1, entry * 5) : entry) * (1-exit));
       const clip = remaining + exit;
-      ink.style.setProperty("--ink-clip", clip === 0 ? "none" : `inset(-.1em -.12em calc(${clip * 100}% - .1em) -.12em)`);
+      ink.style.setProperty("--ink-clip", liquid || clip === 0 ? "none" : `inset(-.1em -.12em calc(${clip * 100}% - .1em) -.12em)`);
       ink.style.setProperty("--ink-shift", (remaining - exit) * config.inkLiftEm + "em");
-      ink.style.setProperty("--ink-scale", 1 - (1 - config.inkScale) * remaining);
+      ink.style.setProperty("--ink-scale", liquid
+        ? `1 ${Math.max(.12, entry * (1-exit))}`
+        : 1 - (1 - config.inkScale) * remaining);
     }
     const arrowProgress = sample("arrow");
     arrow.style.setProperty("--intro-stroke", 1 - introBezier(arrowProgress, config.arrowEase));
@@ -249,7 +256,7 @@ async function playHeroIntro() {
 
   const blank = "rgb(" + Array(3).fill(config.whiteField).join(" ") + ")";
   root.style.setProperty("--intro-field", blank);
-  surface = createIntroSurface(canvas, config);
+  surface = createIntroSurface(canvas, config, portrait);
   if (surface) {
     canvas.hidden = false;
     surface.resize();
@@ -264,8 +271,7 @@ async function playHeroIntro() {
     const end = config.endFrame * 1000 / config.fps;
     const ms = Math.min(now - start, end);
     apply(ms);
-    const timedOut = now - start >= end + portfolioMotion.body.aboutFilm.stallMs;
-    if (ms === end && (openingDone || timedOut)) finish();
+    if (ms === end) finish();
     else frame = requestAnimationFrame(tickIntro);
   }
 

@@ -41,7 +41,7 @@ const portfolioMotion = Object.freeze({
     fps: 60,
     reviewWidth: 1470,
     reviewHeight: 776,
-    homeOrigin: [598, 209],
+    homeOrigin: [1149.841, 283.117],
     aboutEyes: seatedEyes,
     eyeSpanRatio: Math.hypot(34, 3) / seatedEyes.span,
     eyeRollDelta: Math.atan2(-3, 34) * 180 / Math.PI - seatedEyes.roll,
@@ -49,11 +49,13 @@ const portfolioMotion = Object.freeze({
     // unavailable; the local portrait shares the measured header follow.
     home: Object.freeze({ x: 1.1, y: 1.6, roll: .19, zoom: .007 }),
     aboutFilm: Object.freeze({
-      // Studio markers are relative to the shared seated frame (Blender frame 85).
+      // CFR60 test.mov: work exit f2568–2584, paper starts f2696.
       playbackRate: 1,
-      walkStartSec: (118 - 85) / 24,
-      walkEndSec: (151 - 85) / 24,
-      panelCueSec: (148 - 85) / 24,
+      galleryExitMs: (2584 - 2568) * 1000 / 60,
+      panelCueSec: (2696 - 2584) / 60,
+      copyDelaySec: 1 / 1.2, // About sequence, bundle 5049:30616.
+      copyFadeSec: .8 / 1.2,
+      copyStaggerSec: .04 / 1.2,
       stallMs: 1800,
       cutMs: 300
     }),
@@ -104,7 +106,8 @@ const portfolioMotion = Object.freeze({
     aboutSnapSpeed: 5, overscroll: .35, fling: .3, flingIdleMs: 80, panelLinePx: 100 / 6
   }),
   pointer: Object.freeze({ followAt60Hz: .06, snap: .0005 }),
-  strip: Object.freeze({ wheelRate: 6, dragRate: 19.5, glideRate: 4.7, wheelSettleMs: 150,
+  strip: Object.freeze({ wheelRate: 6, dragRate: 19.5, glideRate: 4.7,
+    pull: Object.freeze({max: .335, speed: 3.35, follow: .19, release: .04, frameSpread: 3}), wheelSettleMs: 150,
     previewVelocity: .2, previewOffset: .04, dragThresholdPx: 5, captionInMs: 800, captionOutMs: 300, wheelThreshold: 60, slow: 1,
     wide: Object.freeze({ width: 51.3, height: 31.8, pitch: 54.9, focusWidth: 53, focusHeight: 33.5 }),
     narrow: Object.freeze({ width: 30, height: 18.6, pitch: 32.4, focusWidth: 31, focusHeight: 19.6 }) }),

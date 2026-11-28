@@ -209,3 +209,95 @@ html[data-gallery-pointer="true"] .project-list[data-animated="true"] a { cursor
   .message-field .media-btn { border: 0; min-height: 2rem; }
   .composer-submit-row { margin: 0; padding-top: 0; border: 0; }
 }
+
+/* The photographed windows are on the right of Clavin's seated shot. The
+   little room lamp and its floor reflection supply the warm fill on the left. */
+.window-light {
+  position: absolute; inset: 0; pointer-events: none;
+  background: url("./assets/sit-first.png") 50% 50% / cover no-repeat;
+  filter: sepia(.84) saturate(1.38) brightness(1.45);
+  mask-image: linear-gradient(100deg, #0005, transparent 48%, transparent 72%, #000 91%);
+  mix-blend-mode: screen; opacity: var(--room-reveal, 1);
+}
+.backdrop-vignette { background: radial-gradient(ellipse at 54% 42%, transparent 54%, rgb(22 10 5 / .44) 100%); }
+.intro-name {
+  color: #fff; text-shadow: none; filter: url(#name-liquid); width: 93%;
+  inset: 29.7% 0 auto; font-size: clamp(3rem, 6.6vw, 7rem);
+}
+.ink-definitions { position: absolute; pointer-events: none; }
+html[data-gallery-flight] .work-screen {
+  visibility: visible; opacity: 1; z-index: 4; pointer-events: none; transition: none;
+}
+html[data-screen="about"] .about-portrait-vignette { display: none; }
+html[data-screen="about"] .about-film,
+html[data-screen="about"] .about-portrait-img { object-position: 50% 50%; }
+html[data-screen="about"] .about-sweep-panel {
+  background: linear-gradient(90deg, rgb(211 197 171 / .48), var(--paper) 35.5%);
+  box-shadow: none;
+}
+@media (max-width: 900px) {
+  .backdrop-img { object-position: 60% 50%; }
+  .window-light { background-position: 60% 50%; }
+  html[data-screen="about"] .about-film,
+  html[data-screen="about"] .about-portrait-img { object-position: var(--face-crop, 38%) 50%; }
+  html[data-screen="about"] .about-sweep-panel { background: transparent; }
+  html[data-screen="about"] .about-film { height: calc(100svh - 42svh * var(--face-settle, 0)); }
+  html[data-screen="about"] .about-portrait-img { height: 58svh; }
+}
+.developing-subject { display: none; }
+html[data-intro] .backdrop-img { opacity: var(--room-reveal, 0); }
+html[data-intro] .developing-subject {
+  display: block; position: absolute; inset: 0; pointer-events: none;
+  background: url("./assets/sit-first.png") 50% 50% / cover no-repeat;
+  mask-image: radial-gradient(ellipse 21% 52% at 60% 52%, black 38%, transparent);
+  opacity: calc(var(--portrait-color, 0) * (1 - var(--room-reveal, 0)));
+}
+.window-light::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at right top, #ffdb9d99, transparent 60%);
+  mix-blend-mode: soft-light;
+}
+@media (min-width: 901px) {
+  .intro-name { font-size: 6.6vw; inset-block-start: 28.9%; }
+}
+@media (max-width: 900px) {
+  html[data-intro] .developing-subject { background-position: 60% 50%; mask-image: radial-gradient(ellipse at center, black 32%, transparent 78%); }
+}
+@media (min-aspect-ratio: 1/1) {
+  /* Reframe only the real window and its reflected light from the wide plate.
+     The center of the layer is transparent so the seated portrait stays intact. */
+  .window-light {
+    background: none; filter: none; mix-blend-mode: normal;
+    mask-image: linear-gradient(90deg, black 0 24%, transparent 39%);
+  }
+  .window-light::before {
+    content: ""; position: absolute; inset: 0;
+    background: url("./assets/sit-first.png") right center / auto 136% no-repeat;
+    transform: scaleX(-1);
+    filter: sepia(.83) saturate(.92) brightness(var(--window-gain, 1.8));
+  }
+  .window-light::after {
+    background: linear-gradient(100deg, #ffcf83 0%, #b37a4499 28%, transparent 43%);
+    mix-blend-mode: soft-light;
+  }
+  .backdrop-portrait::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent 40% 68%, rgb(38 22 10 / .57));
+    opacity: var(--room-reveal, 1);
+  }
+}
+
+/* Paper boundary sampled across test.mov CFR f2696–2734. */
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  html[data-screen="about"] .about-screen[data-about-film] .about-sweep-panel {
+    transition: transform 633.333ms linear(0 0%, 0.2315 7.895%, 0.3472 10.526%, 0.4955 15.789%, 0.5708 23.684%, 0.7090 31.579%, 0.8449 39.474%, 0.9787 47.368%, 0.9978 57.895%, 0.9990 73.684%, 0.9990 89.474%, 1.0000 100.000%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .about-screen[data-about-film] .about-intro > * {
+    opacity: clamp(0, calc(var(--paper-ink, 0) - var(--item, 0) * var(--paper-stagger, 0)), 1);
+  }
+  .about-screen[data-about-film] .about-intro > :nth-child(2) { --item: 1; }
+  .about-screen[data-about-film] .about-intro > :nth-child(3) { --item: 2; }
+}
