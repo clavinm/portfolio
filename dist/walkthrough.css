@@ -119,7 +119,7 @@ html[data-gallery-pointer="true"] .project-list[data-animated="true"] a { cursor
   }
   .hero-title-line:first-child { display: flex; gap: 2.8vw; align-items: baseline; }
   .case-viewport { grid-template-columns: 67.075% 32.925%; }
-  .about-sweep-panel { width: 59.375vw; }
+  .about-sweep-panel { width: var(--about-paper-width, 59.375vw); }
   .about-screen[data-closeup] .about-sweep-panel::before {
     content: ""; position: absolute; inset: 0; pointer-events: none;
     background: url('./assets/sit-last.png') no-repeat calc(0px - 207svh) -23svh / auto 220svh;
@@ -317,6 +317,8 @@ html[data-home-shot]:not([data-intro]) :is(.window-light, .backdrop-grain, .back
 }
 html[data-home-shot]:not([data-intro]) .backdrop-grain { opacity: calc(.6 * var(--shot-room, 1)); }
 html[data-home-shot]:not([data-intro]) .backdrop-portrait::after { opacity: var(--shot-room,1); }
+html[data-shot-video]:not([data-intro]) .backdrop-img,
+html[data-home-shot="about"] .backdrop-img { visibility: hidden; }
 html[data-home-shot="about"] .shot-landing,
 html[data-home-shot="moving"][data-shot-from="about"] .shot-landing,
 html[data-shot-video]:not([data-intro]) .shot-film { visibility: visible; }
@@ -327,21 +329,50 @@ html[data-home-shot="moving"] .about-screen {
   visibility: visible; opacity: 1; transition: none; pointer-events: none; z-index: 2;
 }
 html[data-home-shot="moving"] .about-sweep-panel {
-  transform: translateX(calc(102% * var(--shot-paper))); transition: none;
+  transform: translateX(calc(100% * var(--shot-paper))); transition: none;
 }
 html[data-home-shot="moving"] .about-portrait-vignette { display: none; }
 html[data-home-shot="home"] .about-screen { opacity: 0; visibility: hidden; transition: none; }
+/* Align the image with the uncovered part of the screen as the paper enters. */
+html[data-home-shot] { --about-paper-width: 59.375vw; }
+@media (min-width: 901px) {
+  html[data-home-shot] :is(.shot-film, .shot-landing) {
+    width: calc(100% - var(--about-paper-width) * (1 - var(--shot-paper, 1)));
+    object-position: 50% calc(50% - 30% * var(--shot-adjust, 0));
+  }
+}
 @media (max-width: 900px) {
   html[data-home-shot] :is(.shot-film, .shot-landing) {
-    height: calc(100% - 42% * var(--shot-settle,0));
-    object-position: calc(60% - 22% * var(--shot-settle,0)) center;
+    /* The paper clips the lower torso. Keep the portrait large enough that
+       the final push does not immediately turn into a rapid zoom-out. */
+    height: calc(63svh + 37svh * var(--shot-paper, 1));
+    object-position: var(--shot-focus-x, 60%) calc(50% - 30% * var(--shot-adjust, 0));
   }
-  html[data-home-shot="moving"] .about-sweep-panel { transform: translateY(calc(102% * var(--shot-paper))); }
+  html[data-home-shot="moving"] .about-sweep-panel { transform: translateY(calc(52svh * var(--shot-paper))); }
 }
 
-html[data-home-shot="about"] { --shot-settle: 1; --shot-room: 0; }
+html[data-home-shot="about"] { --shot-paper: 0; --shot-adjust: 1; --shot-focus-x: 50%; --shot-room: 0; }
 html[data-home-shot="moving"] .about-sweep-panel { pointer-events: auto; }
 html[data-home-shot="moving"] .about-sweep-panel[inert] { pointer-events: none; }
 
 html[data-home-shot="about"] :is(.about-screen, .about-sweep-panel) { transition: none; }
 html[data-shot-gallery] .hero-screen { visibility: hidden; }
+
+/* A short landscape screen needs the copy beside the face, as on desktop. */
+@media (max-width: 900px) and (orientation: landscape) {
+  html[data-home-shot] { --about-paper-width: 54vw; }
+  html[data-home-shot] :is(.shot-film, .shot-landing) {
+    width: calc(100% - var(--about-paper-width) * (1 - var(--shot-paper, 1)));
+    height: 100%;
+  }
+  html[data-home-shot] .about-sweep-panel {
+    width: var(--about-paper-width);
+    background: var(--paper);
+  }
+  html[data-home-shot="moving"] .about-sweep-panel {
+    transform: translateX(calc(100% * var(--shot-paper)));
+  }
+  html[data-home-shot] .about-panel-scroll::before { display: none; }
+  html[data-home-shot] .about-copy { padding-top: max(var(--nav-height), 3rem); }
+  html[data-screen="about"] .masthead nav a { color: var(--ink); }
+}

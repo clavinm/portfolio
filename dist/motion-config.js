@@ -51,7 +51,11 @@ const portfolioMotion = Object.freeze({
     // onclick-page-transitions.mov CFR60 f132–348. The film contains this
     // forward run and the same compressed frames in reverse after f216.
     homeShot: Object.freeze({ end: 348-132, push: 192-132, close: 288-132,
-      panel: 312-132, panelEnd: 348-132 }),
+      panel: 312-132, panelEnd: 348-132,
+      // Horizontal eye midpoint in the delivered 1920px film, as a percentage.
+      // Frame zero also shares the Home still's 60% narrow-screen alignment.
+      eyeCenter: [[0,60],[48,58.54],[96,57.84],[120,54.43],[144,52.58],
+        [156,52.01],[180,50.89],[204,50.12],[216,50]] }),
     aboutFilm: Object.freeze({
       // CFR60 test.mov: work exit f2568–2584, paper starts f2696.
       playbackRate: 1,

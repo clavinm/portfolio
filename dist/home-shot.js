@@ -56,7 +56,8 @@ function createHomeShot(root, panel, reduced) {
     const ratio = (a,b) => Math.min(1, Math.max(0, (frame-a)/(b-a)));
     root.style.setProperty("--shot-room", 1-ratio(0,shot.push));
     root.style.setProperty("--shot-title", 1-ratio(0,shot.push));
-    root.style.setProperty("--shot-settle", ratio(shot.close,shot.end));
+    root.style.setProperty("--shot-adjust", ratio(0,shot.close));
+    root.style.setProperty("--shot-focus-x", motionCurve(shot.eyeCenter,frame)[0]+"%");
     const paper = ratio(shot.panel,shot.panelEnd);
     root.style.setProperty("--shot-paper", 1-paper);
     panel.inert = frame <= shot.panel;
