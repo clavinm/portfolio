@@ -8,8 +8,11 @@
   <title>Clavin Moras | Software Developer</title>
   <link rel="icon" type="image/webp" href="./assets/clavin-750.webp">
   <script>
-    // Paint the standing pose on a direct About visit, including a refresh.
-    if (location.hash === "#about") document.documentElement.dataset.screen = "about";
+    // Paint the held face immediately on an About refresh.
+    if (location.hash === "#about") {
+      document.documentElement.dataset.screen = "about";
+      document.documentElement.dataset.homeShot = "about";
+    }
   </script>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./motion.css">
@@ -18,6 +21,7 @@
   <script src="./assets/project-textures.js" defer></script>
   <script src="./assets/three-r186.js" defer></script>
   <script src="./project-surface.js" defer></script>
+  <script src="./home-shot.js" defer></script>
   <script src="./body-motion.js" defer></script>
   <script src="./motion.js" defer></script>
   <script src="./portfolio.js" defer></script>
@@ -31,7 +35,11 @@
   <!-- Persistent cinematic backdrop responding to camera pushes -->
   <div class="global-backdrop" aria-hidden="true">
     <div class="backdrop-portrait">
-      <img src="./assets/sit-first.png" alt="" class="backdrop-img" width="1920" height="1080" fetchpriority="high">
+      <div class="shot-plane">
+        <img src="./assets/clavin-shot-home.png" alt="" class="backdrop-img" width="1920" height="1080" fetchpriority="high">
+        <img src="./assets/clavin-shot-about.png" alt="" class="shot-landing" width="1920" height="1080">
+        <video class="shot-film" data-src="./assets/clavin-home-about.mp4" muted playsinline disablepictureinpicture preload="none"></video>
+      </div>
       <div class="developing-subject"></div>
       <div class="window-light"></div>
     </div>
@@ -260,14 +268,9 @@
       </div>
     </section>
 
-    <!-- 3. About Screen (Split layout with standing film transition and synced cream sweep) -->
+    <!-- About copy overlays the persistent photographic shot. -->
     <section class="screen about-screen" id="about" aria-labelledby="about-title">
-      <video class="about-film" poster="./assets/clavin-face-start.png" width="1920" height="1014"
-        preload="metadata" muted playsinline disablepictureinpicture aria-hidden="true" hidden>
-        <source src="./assets/clavin-face-push.mp4" type="video/mp4">
-      </video>
       <div class="about-portrait-stage" aria-hidden="true">
-        <img src="./assets/clavin-face-land.png" alt="Close-up of Clavin Moras" class="about-portrait-img" width="1920" height="1014">
         <div class="about-portrait-vignette"></div>
       </div>
       <div class="about-sweep-panel">

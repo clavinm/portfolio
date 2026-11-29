@@ -47,20 +47,19 @@ function createBodyMotion() {
   const root = document.documentElement;
   const homeImage = document.querySelector(".backdrop-img");
   const about = document.querySelector(".about-screen");
-  const aboutFrame = about.querySelector(".about-portrait-stage");
-  const aboutPhoto = about.querySelector(".about-portrait-img");
-  const film = about.querySelector(".about-film");
   const aboutPanel = about.querySelector(".about-sweep-panel");
   const eyeCrop = document.querySelector(".backdrop-eyes-layer");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const pointer = matchMedia("(pointer: fine) and (hover: hover)");
-  const narrow = matchMedia("(max-width: 900px)");
   const settings = portfolioMotion.body;
   const neutral = [0, 0, 0, 1];
   const aim = [0, 0];
   const look = [0, 0];
+  let heldLook = [0, 0];
   let screen = root.dataset.screen;
   let change;
+  const plane = document.querySelector(".shot-plane");
+  const shot = createHomeShot(root, aboutPanel, reduced);
 
   function origin(image, [u, v]) {
     const { clientWidth: w, clientHeight: h } = image;
@@ -75,42 +74,17 @@ function createBodyMotion() {
   }
 
   function measureOrigins() {
-    if (homeImage) origin(homeImage, settings.homeOrigin);
-
-
+    if (origin(homeImage, settings.homeOrigin)) plane.style.transformOrigin = homeImage.style.transformOrigin;
   }
-
 
   function clear() {
     change = undefined;
-    if (about.hasAttribute("data-about-film")) {
-      root.classList.remove("transition-hero-about", "is-transitioning");
-    }
+    root.classList.remove("transition-hero-about", "is-transitioning");
     delete root.dataset.galleryFlight;
-    about.style.removeProperty("--paper-ink");
-    about.style.removeProperty("--face-crop");
-    about.style.removeProperty("--face-settle");
-    delete about.dataset.panelRevealed;
-    about.style.removeProperty("--studio-walk");
     motionFrames.cancel(update);
-    if (homeImage) homeImage.style.removeProperty("transform");
-    if (film) {
-      film.pause();
-      film.hidden = true;
-      film.style.removeProperty("opacity");
-      film.style.removeProperty("transition");
-    }
-    delete about.dataset.aboutFilm;
-    about.style.removeProperty("--about-vignette");
+    plane.style.removeProperty("transform");
     if (aboutPanel) aboutPanel.inert = false;
-    if (aboutPhoto) aboutPhoto.style.removeProperty("transform");
-    if (aboutFrame) aboutFrame.style.removeProperty("opacity");
-    delete about.dataset.bodyEntering;
-    about.style.removeProperty("--body-panel");
     if (eyeCrop) eyeCrop.style.removeProperty("transform");
-    if (screen !== "about" || reduced.matches || !narrow.matches) {
-      if (aboutPhoto) aboutPhoto.style.removeProperty("translate");
-    }
   }
 
   function update(now, elapsed) {
@@ -118,7 +92,7 @@ function createBodyMotion() {
       clear();
       return;
     }
-    if (!change && screen === "hero") {
+    if (!change && screen === "hero" && !shot.moving) {
       const follow = motionFollow(portfolioMotion.pointer.followAt60Hz, elapsed);
       let moving = false;
       for (let i = 0; i < look.length; i += 1) {
@@ -130,25 +104,20 @@ function createBodyMotion() {
         }
       }
       const { x, y, roll, zoom } = settings.home;
-      setBodyPose(homeImage, [-x * look[0], y * look[1], roll * look[0], 1 + zoom * Math.abs(look[1])]);
+      setBodyPose(plane, [-x * look[0], y * look[1], roll * look[0], 1 + zoom * Math.abs(look[1])]);
       if (moving) motionFrames.request(update, now);
       return;
     }
     if (!change) return;
-
-    if (change.kind === "about-film") {
-      updateAboutFilm(now);
-      return;
-    }
 
     const ms = now - change.start;
     const local = ms * settings.fps / 1000;
     if (change.kind === "recede") {
       const pose = motionCurve(settings.recede, local);
       const weight = 1 - motionClamp(local / settings.recede.at(-1)[0], 0, 1);
-      setBodyPose(homeImage, pose.map((value, index) => value + (change.from[index] - neutral[index]) * weight));
+      setBodyPose(plane, pose.map((value, index) => value + (change.from[index] - neutral[index]) * weight));
       if (local >= settings.recede.at(-1)[0]) return;
-    } else {
+    } else if (change.kind === "contact") {
       const limit = settings.contactCrop.at(-1);
       const pose = motionCurve(settings.contactCrop, local);
       setBodyPose(eyeCrop, [pose[0] - limit[1], pose[1] - limit[2], pose[2] - limit[3], pose[3] / limit[4]]);
@@ -163,7 +132,7 @@ function createBodyMotion() {
   function resetAim() {
     aim.fill(0);
     look.fill(0);
-    homeImage.style.removeProperty("transform");
+    plane.style.removeProperty("transform");
   }
 
   function recede() {
@@ -177,150 +146,53 @@ function createBodyMotion() {
     motionFrames.request(update);
   }
 
-  function revealFilmPanel(run) {
-    if (about.hasAttribute("data-panel-revealed")) return;
-    about.dataset.panelRevealed = "";
-    aboutPanel.inert = false;
-    run.reveal?.();
-  }
-
-  function finishAboutFilm() {
-    if (change?.kind !== "about-film") return;
-    revealFilmPanel(change);
-    clear();
-  }
-
-  function updateAboutFilm(now) {
-    const run = change;
-    if (!run || run.kind !== "about-film") return;
-
-    if (film.currentTime !== run.lastTime) {
-      run.lastTime = film.currentTime;
-      run.lastAdvance = now;
-      if (narrow.matches) {
-        const settle = motionCurve(settings.aboutSettle, film.currentTime * settings.fps - settings.aboutPush.at(-1)[0]);
-        const progress = motionClamp(settle[0] / settings.aboutSettle.at(-1)[1], 0, 1);
-        about.style.setProperty("--face-settle", progress);
-        about.style.setProperty("--face-crop", (50 - 12 * progress) + "%");
-      }
-      if (film.currentTime * 1000 >= settings.aboutFilm.cutMs && root.classList.contains("transition-hero-about")) {
-        root.classList.remove("transition-hero-about", "is-transitioning");
-      }
-    }
-
-    const cues = settings.aboutFilm;
-    about.style.setProperty("--paper-ink", String((film.currentTime - cues.panelCueSec - cues.copyDelaySec) / cues.copyFadeSec));
-    if (film.currentTime >= cues.panelCueSec) revealFilmPanel(run);
-    if (film.ended) {
-      finishAboutFilm();
-      return;
-    }
-
-    if (now - run.lastAdvance > settings.aboutFilm.stallMs) {
-      finishAboutFilm();
-      return;
-    }
-
-    motionFrames.request(update, now);
-  }
-
-  function playAboutFilm(revealAbout, fromGallery) {
-    if (!film) {
-      revealAbout?.();
-      return false;
-    }
-    about.dataset.aboutFilm = "";
-    about.style.setProperty("--about-vignette", "0");
-    aboutFrame.style.removeProperty("opacity");
-    aboutPhoto.style.removeProperty("transform");
-    aboutPanel.inert = true;
-
-    about.style.setProperty("--paper-stagger", settings.aboutFilm.copyStaggerSec / settings.aboutFilm.copyFadeSec);
-    film.preload = "auto";
-    film.muted = true;
-    film.currentTime = 0;
-    film.playbackRate = settings.aboutFilm.playbackRate;
-    film.style.transition = `opacity ${settings.aboutFilm.cutMs || 300}ms linear`;
-    film.style.opacity = "1";
-    film.hidden = false;
-
-    const run = { kind: "about-film", lastTime: 0, lastAdvance: performance.now(), reveal: revealAbout };
-    change = run;
-
-    if (fromGallery) root.dataset.galleryFlight = "";
-    const flight = fromGallery ? document.querySelector(".work-stage").animate(
-      [{scale: 1, opacity: 1}, {scale: 0.72, opacity: 0}],
-      {duration: settings.aboutFilm.galleryExitMs, easing: "cubic-bezier(.55,.085,.68,.53)"}
-    ) : null;
-    const begin = () => {
-      if (change !== run) return;
-      delete root.dataset.galleryFlight;
-      film.play().catch(() => {
-        if (change === run) finishAboutFilm();
-      });
-      run.lastAdvance = performance.now();
-      motionFrames.request(update);
-    };
-    if (flight) flight.finished.then(begin, begin);
-    else begin();
-    return true;
-  }
-
-  if (film) {
-    film.addEventListener("ended", () => {
-      if (change?.kind !== "about-film" || film.hidden) return;
-      finishAboutFilm();
-    });
-    film.addEventListener("error", () => {
-      if (change?.kind === "about-film") finishAboutFilm();
-    });
-    film.lastElementChild?.addEventListener("error", () => {
-      if (change?.kind === "about-film") finishAboutFilm();
-    });
-  }
-
   function route({ initial, revealAbout }) {
     const next = root.dataset.screen;
-    if (next === screen) return change?.kind === "about-film";
+    if (!initial && next === screen) return shot.moving;
     const previous = screen;
     screen = next;
+    // Keep the live pointer pose through the first presented Home frame.
+    const pose = {css:plane.style.transform, matrix:getComputedStyle(plane).transform};
+    if (previous === "hero" && next === "about" && !shot.moving) heldLook = [...look];
     clear();
-    delete about.dataset.closeup;
-    about.style.removeProperty("--closeup-x");
     resetAim();
-    if (next === "portfolio" && !reduced.matches && film.preload !== "auto") {
-      film.preload = "auto";
+    if (previous === "about" && next === "hero") {
+      for (let i=0; i<look.length; i++) look[i] = aim[i] = heldLook[i];
     }
-    if (reduced.matches || initial) return false;
-    if (next === "about" && ["hero","portfolio","case"].includes(previous)) {
-      return playAboutFilm(revealAbout, previous === "portfolio");
+    if (next === "about" || next === "hero") {
+      root.toggleAttribute("data-shot-gallery", next === "about" && ["portfolio","case"].includes(previous));
+      const animate = !initial && (next === "about"
+        ? ["hero","portfolio","case"].includes(previous) : previous === "about");
+      if (animate && previous === "portfolio" && !reduced.matches) {
+        root.dataset.galleryFlight = "";
+        const flight = document.querySelector(".work-stage").animate(
+          [{scale:1,opacity:1},{scale:.72,opacity:0}],
+          {duration:settings.aboutFilm.galleryExitMs,easing:"cubic-bezier(.55,.085,.68,.53)"});
+        flight.finished.then(() => delete root.dataset.galleryFlight, () => {});
+      }
+      return shot.route(next, animate, revealAbout, previous === "hero" ? pose : null);
     }
-    if (next === "about") {
-      revealAbout?.();
-      return false;
-    } else if (next === "contacts" && previous === "about") {
-      change = { kind: "contact", start: performance.now() };
+    shot.leave();
+    heldLook = [0, 0];
+    if (!initial && !reduced.matches && next === "contacts" && previous === "about") {
+      change = {kind:"contact", start:performance.now()};
       motionFrames.request(update);
     }
     return false;
   }
 
-  function aboutScroll(top) {
-    if (screen !== "about" || reduced.matches || !narrow.matches) return;
-    const progress = motionClamp(top / (settings.aboutSweepDistance * innerHeight), 0, 1);
-    // The editable copy slides over the portrait. The smaller eye shift keeps
-    // the visible portion of the image framed during a narrow-screen scroll.
-    aboutPhoto.style.translate = `0 ${progress * (settings.aboutSettle.at(-1)[2] / settings.reviewHeight) * 100}vh`;
+  function aboutScroll() {
+    // No-op: portrait scrolling removed with the film approach
   }
 
   window.addEventListener("pointermove", (event) => {
-    if (!pointer.matches || event.pointerType !== "mouse" || reduced.matches || screen !== "hero" || root.dataset.intro || change) return;
+    if (!pointer.matches || event.pointerType !== "mouse" || reduced.matches || screen !== "hero" || root.dataset.intro || change || shot.moving) return;
     aim[0] = motionClamp(2 * event.clientX / innerWidth - 1, -1, 1);
     aim[1] = motionClamp(1 - 2 * event.clientY / innerHeight, -1, 1);
     motionFrames.request(update);
   }, { passive: true });
   function center() {
-    if (screen !== "hero" || change) return;
+    if (screen !== "hero" || change || shot.moving) return;
     aim.fill(0);
     motionFrames.request(update);
   }
@@ -328,20 +200,9 @@ function createBodyMotion() {
   window.addEventListener("blur", center);
   window.addEventListener("resize", measureOrigins);
   if (homeImage) homeImage.addEventListener("load", measureOrigins);
-  if (aboutPhoto) aboutPhoto.addEventListener("load", measureOrigins);
   reduced.addEventListener("change", () => {
-    if (change?.kind === "about-film") finishAboutFilm();
-    else clear();
+    clear();
     resetAim();
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && change?.kind === "about-film") finishAboutFilm();
-  });
-  window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && change?.kind === "about-film") finishAboutFilm();
-  });
-  narrow.addEventListener("change", () => {
-    if (!narrow.matches) aboutPhoto.style.removeProperty("translate");
   });
   measureOrigins();
   return { recede, route, aboutScroll };

@@ -48,6 +48,10 @@ const portfolioMotion = Object.freeze({
     // Per-axis response in review pixels / degrees. Home camera follow is
     // unavailable; the local portrait shares the measured header follow.
     home: Object.freeze({ x: 1.1, y: 1.6, roll: .19, zoom: .007 }),
+    // onclick-page-transitions.mov CFR60 f132–348. The film contains this
+    // forward run and the same compressed frames in reverse after f216.
+    homeShot: Object.freeze({ end: 348-132, push: 192-132, close: 288-132,
+      panel: 312-132, panelEnd: 348-132 }),
     aboutFilm: Object.freeze({
       // CFR60 test.mov: work exit f2568–2584, paper starts f2696.
       playbackRate: 1,

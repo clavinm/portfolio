@@ -64,8 +64,8 @@ html[data-intro="waiting"] :is(.site-header, .hero-stage-title, .hero-bottom) {
 }
 
 .opening-film { position: absolute; inset: 0; }
-.opening-film[hidden], .about-film[hidden] { display: none; }
-.opening-film, .backdrop-img, .about-film, .about-portrait-img { object-position: 50% 50%; }
+.opening-film[hidden] { display: none; }
+.opening-film, .backdrop-img { object-position: 50% 50%; }
 
 .body-bridge {
   position: absolute;
@@ -238,7 +238,7 @@ html.transition-portfolio-hero .work-screen {
   z-index: 2;
 }
 
-/* Hero <-> About Transition Coordination (pixel-locked video handoff) */
+/* Hero <-> About Transition Coordination (continuous CSS camera push) */
 html.transition-hero-about .hero-screen {
   opacity: 1 !important;
   visibility: visible !important;
@@ -246,25 +246,13 @@ html.transition-hero-about .hero-screen {
   z-index: 2;
 }
 
-html.transition-hero-about .about-screen,
-html[data-screen="about"] .about-screen[data-about-film] {
+html.transition-hero-about .about-screen {
   opacity: 1 !important;
   visibility: visible !important;
   z-index: 3;
-  transition: none !important;
 }
 
-html.transition-hero-about .backdrop-portrait {
-  --camera-scale: 1;
-  --camera-x: 0px;
-  --camera-y: 0px;
-  transition: none;
-}
-
-html[data-screen="about"] .about-screen[data-about-film] .about-portrait-stage {
-  opacity: 0;
-  transition: none;
-}
+/* Let the backdrop-portrait CSS transition run naturally — no freezing */
 
 html.is-transitioning * {
   user-select: none;
@@ -748,22 +736,9 @@ html.is-transitioning * {
   overflow: hidden;
 }
 
-html[data-screen="about"] .about-screen[data-about-film] {
-  transition: none;
-}
+/* About film removed — camera push is CSS-driven on .backdrop-portrait */
 
-.about-film {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 50%;
-  pointer-events: none;
-  opacity: 0;
-  will-change: opacity;
-}
+/* .about-film removed — transition uses CSS camera push on backdrop-portrait */
 
 .about-portrait-stage {
   position: absolute;
@@ -771,29 +746,10 @@ html[data-screen="about"] .about-screen[data-about-film] {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #081218;
   pointer-events: none;
   z-index: 1;
-}
-
-.about-portrait-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 50%;
-  display: block;
-  transform: translate3d(0, 0, 0) scale(1);
-  transition: transform 1.4s cubic-bezier(0.25, 1, 0.35, 1);
-  will-change: transform;
-}
-
-html[data-screen="about"] .about-portrait-img {
-  transform: none;
-}
-
-html[data-screen="about"] .about-screen[data-about-film] .about-portrait-img {
-  transform: translate3d(0, 0, 0) scale(1);
-  transition: none;
+  /* Transparent — the global backdrop shows through; this layer holds the vignette */
+  background: transparent;
 }
 
 .about-portrait-vignette {
@@ -827,10 +783,7 @@ html[data-screen="about"] .about-sweep-panel {
   transform: translateX(0);
 }
 
-html[data-screen="about"] .about-screen[data-about-film]:not([data-panel-revealed]) .about-sweep-panel {
-  transform: translateX(102%);
-  transition: none;
-}
+/* Panel reveal now timed by JS after camera push duration */
 
 .about-panel-scroll {
   height: 100%;
@@ -1455,13 +1408,13 @@ html[data-screen="case"] .case-side-panel {
     transition: transform 0.85s cubic-bezier(0.25, 1, 0.35, 1);
   }
   html[data-screen="about"] .about-sweep-panel { transform: translateY(0); }
-  html[data-screen="about"] .about-screen[data-about-film]:not([data-panel-revealed]) .about-sweep-panel { transform: translateY(102%); }
+  /* Panel reveal now timed by JS after camera push */
   .about-panel-scroll::before { content: ""; display: block; height: 48svh; }
   .about-copy { min-height: 52svh; padding-block-start: var(--gutter); background: var(--paper); }
   .about-portrait-stage { inset: 0; width: 100vw; height: 100vh; }
   .backdrop-img, .opening-film { object-position: 66% 50%; }
-  .about-film { object-position: calc(66% - 50% * var(--studio-walk, 0)) 50%; }
-  html[data-screen="about"] .about-portrait-img { object-position: 16% 50%; transform: none; }
+  /* about-film removed */
+  html[data-screen="about"] .about-portrait-stage { transform: none; }
   .about-stats-grid { grid-template-columns: 1fr; }
   .about-pillars { grid-template-columns: 1fr; }
   .composer-grid { grid-template-columns: 1fr; }
@@ -1475,7 +1428,7 @@ html[data-screen="case"] .case-side-panel {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop-portrait, .backdrop-eyes-layer, .about-portrait-img, .about-sweep-panel {
+  .backdrop-portrait, .backdrop-eyes-layer, .about-sweep-panel {
     transition: none;
   }
 }

@@ -279,125 +279,11 @@
   }
   window.transitionHeroToPortfolio = transitionHeroToPortfolio;
 
-  // Cinematic Transition between Hero and About
-  let isAboutTransitioning = false;
-  let activeHeroExitAnims = [];
-  function cancelHeroAboutAnims() {
-    for (const anim of activeHeroExitAnims) {
-      try { anim?.cancel(); } catch {}
-    }
-    activeHeroExitAnims = [];
-    document.documentElement.classList.remove("transition-hero-about", "transition-about-hero");
-    isAboutTransitioning = false;
-  }
-
-  async function transitionHeroToAbout(entering = true) {
-    if (reducedMotion.matches) {
-      const targetHash = entering ? "#about" : "#top";
-      if (location.hash !== targetHash) history.pushState(null, "", targetHash);
-      document.documentElement.dataset.screen = entering ? "about" : "hero";
-      renderRoute(false);
-      return;
-    }
-
-    const html = document.documentElement;
-    const heroTitle = document.querySelector("#hero-title");
-    const heroBottom = document.querySelector(".hero-bottom");
-    const aboutPanel = document.querySelector(".about-sweep-panel");
-
-    if (entering) {
-      cancelHeroAboutAnims();
-      // Dismiss intro if active
-      const skipBtn = document.querySelector(".intro-skip:not([hidden])");
-      if (skipBtn) skipBtn.click();
-
-      html.classList.add("is-transitioning", "transition-hero-about");
-      if (location.hash !== "#about") {
-        history.pushState(null, "", "#about");
-      }
-
-      // 1. Hero text glides/fades out smoothly during the 300ms film fade-in
-      const heroTitleAnim = heroTitle?.animate([
-        { transform: "translate3d(0, 0, 0)", opacity: 1, filter: "blur(0px)" },
-        { transform: "translate3d(0, -48px, 0)", opacity: 0, filter: "blur(8px)" }
-      ], {
-        duration: 550,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      const heroBottomAnim = heroBottom?.animate([
-        { transform: "translate3d(0, 0, 0)", opacity: 1 },
-        { transform: "translate3d(0, 24px, 0)", opacity: 0 }
-      ], {
-        duration: 420,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      activeHeroExitAnims = [heroTitleAnim, heroBottomAnim];
-
-      // 2. Switch route immediately so body.route() launches the synced sitting video
-      renderRoute(true);
-
-      await Promise.all([
-        heroTitleAnim?.finished.catch(() => {}),
-        heroBottomAnim?.finished.catch(() => {})
-      ]);
-      for (const anim of activeHeroExitAnims) {
-        try { anim?.cancel(); } catch {}
-      }
-      activeHeroExitAnims = [];
-    } else {
-      if (isAboutTransitioning) return;
-      isAboutTransitioning = true;
-      html.classList.add("is-transitioning", "transition-about-hero");
-      if (location.hash !== "#top" && location.hash !== "") {
-        if (location.hash !== "#top") history.pushState(null, "", "#top");
-      }
-
-      const panelAnim = aboutPanel?.animate([
-        { transform: "translateX(0%)" },
-        { transform: "translateX(102%)" }
-      ], {
-        duration: 750,
-        easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-        fill: "forwards"
-      });
-
-      const heroTitleAnim = heroTitle?.animate([
-        { transform: "translate3d(0, -40px, 0)", opacity: 0, filter: "blur(8px)" },
-        { transform: "translate3d(0, 0, 0)", opacity: 1, filter: "blur(0px)" }
-      ], {
-        duration: 800,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      const heroBottomAnim = heroBottom?.animate([
-        { transform: "translate3d(0, 24px, 0)", opacity: 0 },
-        { transform: "translate3d(0, 0, 0)", opacity: 1 }
-      ], {
-        duration: 800,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      await Promise.all([
-        panelAnim?.finished.catch(() => {}),
-        heroTitleAnim?.finished.catch(() => {})
-      ]);
-
-      html.dataset.screen = "hero";
-      html.classList.remove("is-transitioning", "transition-about-hero");
-
-      panelAnim?.cancel();
-      heroTitleAnim?.cancel();
-      heroBottomAnim?.cancel();
-
-      isAboutTransitioning = false;
-      renderRoute();
-    }
+  function transitionHeroToAbout(entering = true, moveFocus = false) {
+    document.querySelector(".intro-skip:not([hidden])")?.click();
+    const hash = entering ? "#about" : "#top";
+    if ((location.hash || "#top") !== hash) history.pushState(null, "", hash);
+    renderRoute(moveFocus);
   }
   window.transitionHeroToAbout = transitionHeroToAbout;
 
@@ -419,17 +305,16 @@
 
     // Smooth transition from hero to about (plays sitting film cleanly)
     if (currentScreen === "hero" && hash === "#about") {
-      transitionHeroToAbout(true);
+      transitionHeroToAbout(true, moveFocus);
       return;
     }
 
     // Cancel any in-progress hero->about transition cleanly if navigating elsewhere mid-film
-    cancelHeroAboutAnims();
     document.documentElement.classList.remove("is-transitioning");
 
     // Smooth transition from about to hero
     if (currentScreen === "about" && (hash === "#top" || hash === "" || hash === "#")) {
-      transitionHeroToAbout(false);
+      transitionHeroToAbout(false, moveFocus);
       return;
     }
 
@@ -643,20 +528,8 @@
     });
   }
 
-  // Header and navigation link clicks + warm About film on hover/focus from Home
-  const warmAboutFilm = () => {
-    if (document.documentElement.dataset.screen !== "hero") return;
-    const film = document.querySelector(".about-film");
-    if (film && film.preload !== "auto") {
-      film.preload = "auto";
-      film.load();
-    }
-  };
+  // Header and navigation link clicks
   for (const link of document.querySelectorAll('.site-header a[href^="#"], .hero-work-link, .brand-group a[href^="#"]')) {
-    if (link.getAttribute("href") === "#about") {
-      link.addEventListener("pointerenter", warmAboutFilm, { passive: true });
-      link.addEventListener("focus", warmAboutFilm, { passive: true });
-    }
     link.addEventListener("click", (event) => {
       if (!isUnmodifiedClick(event)) return;
       event.preventDefault();
