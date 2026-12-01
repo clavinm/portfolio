@@ -12,6 +12,9 @@
     if (location.hash === "#about") {
       document.documentElement.dataset.screen = "about";
       document.documentElement.dataset.homeShot = "about";
+    } else if ((!location.hash || location.hash === "#top") && !document.hidden &&
+               !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.documentElement.dataset.intro = "waiting";
     }
   </script>
   <link rel="stylesheet" href="./styles.css">
@@ -24,7 +27,10 @@
   <script src="./home-shot.js" defer></script>
   <script src="./body-motion.js" defer></script>
   <script src="./motion.js" defer></script>
+  <script src="./assets/contact-relief.js" defer></script>
+  <script src="./contact-eyes.js" defer></script>
   <script src="./portfolio.js" defer></script>
+  <script src="./assets/intro-relief.js" defer></script>
   <script src="./intro.js" defer></script>
   <script src="./sections.js" defer></script>
   <script src="./contact.js" defer></script>
@@ -39,12 +45,13 @@
         <img src="./assets/clavin-shot-home.png" alt="" class="backdrop-img" width="1920" height="1080" fetchpriority="high">
         <img src="./assets/clavin-shot-about.png" alt="" class="shot-landing" width="1920" height="1080">
         <video class="shot-film" data-src="./assets/clavin-home-about.mp4" muted playsinline disablepictureinpicture preload="none"></video>
+        <div class="window-light"></div>
       </div>
       <div class="developing-subject"></div>
-      <div class="window-light"></div>
     </div>
     <div class="backdrop-grain"></div>
     <div class="backdrop-vignette"></div>
+    <img class="portfolio-room" src="./assets/portfolio-room.webp" width="1920" height="1080" alt="">
   </div>
 
   <header class="site-header">
@@ -71,7 +78,6 @@
           <feDisplacementMap in="soft" in2="ink-flow" xChannelSelector="R" yChannelSelector="G" scale="0"/>
         </filter>
       </defs></svg>
-      <canvas class="hero-trail" aria-hidden="true" hidden></canvas>
       <canvas class="intro-surface" aria-hidden="true" hidden></canvas>
       <div class="intro-name shell" aria-hidden="true" hidden>
         <span data-intro-ink>Clavin</span>
@@ -106,10 +112,9 @@
         <div class="portfolio-bar shell" role="toolbar" aria-label="Portfolio filters and view">
           <h2 id="work-title" class="visually-hidden">Selected work</h2>
           <div class="filters" role="group" aria-label="Filter projects">
-            <button type="button" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" data-filter="mobile" aria-pressed="false">Mobile</button>
-            <button type="button" data-filter="web" aria-pressed="false">Web</button>
-            <button type="button" data-filter="ai" aria-pressed="false">AI</button>
+            <button type="button" data-filter="app" aria-pressed="false" aria-controls="projects" title="Filter by App · select again to show all">App</button>
+            <button type="button" data-filter="web" aria-pressed="false" aria-controls="projects" title="Filter by Web · select again to show all">Web</button>
+            <button type="button" data-filter="ai" aria-pressed="false" aria-controls="projects" title="Filter by AI · select again to show all">AI</button>
           </div>
           <div class="view-options" role="group" aria-label="Gallery layout">
             <button type="button" data-view="strip" aria-pressed="true" aria-label="Strip view">
@@ -129,124 +134,181 @@
             </button>
           </div>
         </div>
-        <p id="project-count" class="visually-hidden" role="status">5 projects</p>
+        <p id="project-count" class="visually-hidden" role="status">7 projects</p>
 
         <!-- Widescreen curved bezel gallery viewport -->
         <div class="gallery-viewport">
           <ul class="project-list" id="projects" data-layout="strip" aria-label="Projects">
-            <li class="project" data-category="mobile" id="campus">
-              <a class="project-button" href="#project/campus" aria-haspopup="dialog" aria-label="Open Campus Pocket project details">
-                <div class="project-art campus-art" aria-hidden="true">
-                  <div class="phone">
-                    <div class="phone-speaker"></div>
-                    <div class="app-top"><span>Campus<br>Pocket</span><span class="app-avatar">S</span></div>
-                    <div class="app-highlight"><small>Up next</small><strong>Data structures</strong><small>10:30 AM · Room 204</small></div>
-                    <div class="phone-list"><span>Attendance</span><span>Fee receipts</span><span>Leave requests</span></div>
-                  </div>
-                </div>
-                <span class="project-caption"><span><strong>Campus Pocket</strong><small>Mobile app · Concept</small></span><span class="project-open" aria-hidden="true">+</span></span>
+            <li class="project" data-category="app" id="parrophins-mobile" data-film="./assets/projects/parrophins-mobile-preview.mp4">
+              <a class="project-button" href="#project/parrophins-mobile" aria-haspopup="dialog" aria-label="Open SchoolPhins &amp; CollegePhins project details">
+                <div class="project-art" data-description="SchoolPhins student and staff mobile apps" aria-hidden="true"><img src="./assets/projects/schoolphins-apps.webp" alt="" decoding="async"></div>
+                <span class="project-caption"><span><strong>SchoolPhins &amp; CollegePhins</strong><small>Mobile Application Team Lead</small></span><span class="project-open" aria-hidden="true">+</span></span>
               </a>
               <template class="project-details">
-                <p class="dialog-category">Mobile app concept</p>
-                <h2 id="project-title">Campus Pocket</h2>
-                <p>A student app concept that brings class schedules, leave requests, and fee receipts into one unified interface.</p>
-                <h3>What it explores</h3>
-                <p>A single Flutter interface for routine student tasks, with navigation that keeps the next class, real-time attendance, and recent fee receipts instantly within reach.</p>
-                <ul class="tags" aria-label="Proposed technologies"><li>Flutter</li><li>BLoC</li><li>REST APIs</li><li>Dart</li><li>Local SQLite</li></ul>
+                <p class="dialog-category">Mobile Application Team Lead</p>
+                <h2 id="project-title">SchoolPhins &amp; CollegePhins</h2>
+                <p>As Mobile Application Team Lead at ParroPhins, I plan the team’s work, review code and coordinate Android and iOS releases. Across SchoolPhins and CollegePhins, that work covers more than 60 institution-branded apps.</p>
+                <h3>SchoolPhins and CollegePhins</h3>
+                <p>SchoolPhins connects school families and staff with attendance, fees and academic records. CollegePhins serves colleges and universities. I built shared Flutter modules for OTP sign-in, leave requests, embedded web portals and light and dark themes so each institution can offer its own branded app.</p>
+                <h3>Institutional fee payments</h3>
+                <p>I integrated Easebuzz, Razorpay and PhonePe. The payment flow starts in the app, verifies the outcome with the gateway, handles webhook updates and issues receipts or refunds.</p>
+                <h3>ParroBees</h3>
+                <p>ParroBees serves hostel residents and staff. It brings room allocation, leave management, mess billing and biometric access into one residential management system.</p>
+                <ul class="tags" aria-label="Technologies"><li>Flutter</li><li>BLoC</li><li>Android</li><li>iOS</li><li>CodeIgniter</li></ul>
+                <p class="project-links"><a href="https://parrophins.com/#products" target="_blank" rel="noopener noreferrer">ParroPhins products ↗</a></p>
+              </template>
+              <template class="project-media">
+                <img src="./assets/projects/collegephins-apps.webp" alt="CollegePhins student and staff applications from the official product showcase." decoding="async">
+                <img src="./assets/projects/parrobees-apps.webp" alt="ParroBees resident and hostel staff applications from the official product showcase." decoding="async">
               </template>
             </li>
 
-            <li class="project" data-category="web" id="slotwise">
-              <a class="project-button" href="#project/slotwise" aria-haspopup="dialog" aria-label="Open Slotwise project details">
-                <div class="project-art slot-art" aria-hidden="true">
-                  <div class="schedule">
-                    <div class="schedule-top"><strong>slotwise.</strong><span>Weekly schedule</span></div>
-                    <div class="schedule-body">
-                      <div class="schedule-time"><span>09:00</span><span>10:00</span><span>11:00</span><span>12:00</span></div>
-                      <div class="schedule-days">
-                        <div><b>Mon</b><span>Check-in</span></div>
-                        <div><b>Tue</b><span>Follow-up</span></div>
-                        <div><b>Wed</b><span>Open slot</span></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <span class="project-caption"><span><strong>Slotwise</strong><small>Web app · Concept</small></span><span class="project-open" aria-hidden="true">+</span></span>
+            <li class="project" data-category="web" id="parrothink-parking" data-film="./assets/projects/parrothink-parking-preview.mp4">
+              <a class="project-button" href="#project/parrothink-parking" aria-haspopup="dialog" aria-label="Open ParroThink Parking project details">
+                <div class="project-art" data-description="Visitor vehicle details and pending pass validity in the SJBHS parking console" aria-hidden="true"><img src="./assets/projects/parking-visitor.webp" alt="" decoding="async"></div>
+                <span class="project-caption"><span><strong>ParroThink Parking</strong><small>Visitor parking management</small></span><span class="project-open" aria-hidden="true">+</span></span>
               </a>
               <template class="project-details">
-                <p class="dialog-category">Web app concept</p>
-                <h2 id="project-title">Slotwise</h2>
-                <p>An appointment dashboard concept for healthcare clinics, built around an interactive weekly calendar and instant view of available appointment slots.</p>
-                <h3>What it explores</h3>
-                <p>How a clinic team could book, reschedule, and verify visits from a single reactive screen, with an offline-first cache providing read-only schedule access when connectivity drops.</p>
-                <ul class="tags" aria-label="Proposed technologies"><li>React</li><li>TypeScript</li><li>PWA</li><li>Tailwind CSS</li><li>IndexedDB</li></ul>
+                <p class="dialog-category">Visitor parking management</p>
+                <h2 id="project-title">ParroThink Parking</h2>
+                <p>I developed the visitor parking workflow for SJBHS under ParroThink. The staff console connects vehicle registration, pass validity, payment review and QR passes, so the team can trace a parking pass back to the payment that issued it.</p>
+                <h3>Visitor passes</h3>
+                <p>Staff register a vehicle, choose the visitor category and select consecutive months for the pass. Category rates determine the charge. A QR code opens a pass page where its validity can be checked.</p>
+                <h3>Payment review</h3>
+                <p>Staff can check submitted UPI proof against the vehicle, amount and requested months. Approval creates the receipt, validity period and first QR pass together. If staff reject a request, they record a reason. A pending proof also blocks a second collection for the same vehicle.</p>
+                <p class="photo-credit">Screenshots from the SJBHS parking console using demo payment records.</p>
+                <ul class="tags" aria-label="Technologies"><li>React</li><li>Vite</li><li>Ant Design</li><li>React Hook Form</li><li>Zod</li><li>PHP</li><li>CodeIgniter</li></ul>
+              </template>
+              <template class="project-media">
+                <img src="./assets/projects/parking-requests.webp" alt="The staff payment queue showing demo UPI requests awaiting review." decoding="async">
+                <img src="./assets/projects/parking-review.webp" alt="Parking staff review a demo UPI payment, the proof image and requested months before making a decision." decoding="async">
               </template>
             </li>
 
-            <li class="project" data-category="ai" id="ledger-lens">
-              <a class="project-button" href="#project/ledger-lens" aria-haspopup="dialog" aria-label="Open Ledger Lens project details">
-                <div class="project-art ledger-art" aria-hidden="true">
-                  <div class="ledger">
-                    <div class="ledger-top"><strong>Ledger Lens</strong><span>Planning</span></div>
-                    <div class="ledger-chart"><span style="--bar: 40%"></span><span style="--bar: 57%"></span><span style="--bar: 47%"></span><span style="--bar: 73%"></span><span style="--bar: 61%"></span><span style="--bar: 88%"></span></div>
-                    <div class="ledger-note"><b>Ask your budget</b><span>What changed this month?</span></div>
-                  </div>
-                </div>
-                <span class="project-caption"><span><strong>Ledger Lens</strong><small>AI tool · Concept</small></span><span class="project-open" aria-hidden="true">+</span></span>
+            <li class="project" data-category="web" id="booking-system" data-film="./assets/projects/booking-system-preview.mp4">
+              <a class="project-button" href="#project/booking-system" aria-haspopup="dialog" aria-label="Open SeatSync project details">
+                <div class="project-art cover-booking-system" data-description="SeatSync live homepage with city search and workspace discovery" aria-hidden="true"><img src="./assets/projects/seatsync-home.webp" alt="" decoding="async"></div>
+                <span class="project-caption"><span><strong>SeatSync</strong><small>Workspace booking</small></span><span class="project-open" aria-hidden="true">+</span></span>
               </a>
               <template class="project-details">
-                <p class="dialog-category">AI tool concept</p>
-                <h2 id="project-title">Ledger Lens</h2>
-                <p>A smart budgeting and expense planning assistant with a conversational natural-language interface for analyzing monthly spending and asking financial follow-ups.</p>
-                <h3>What it explores</h3>
-                <p>An AI agent pipeline using LangGraph that retrieves transactional budget entries, detects anomalous spending trends, and streams plain-language summaries alongside dynamic financial charts.</p>
-                <ul class="tags" aria-label="Proposed technologies"><li>Python</li><li>FastAPI</li><li>LangGraph</li><li>RAG</li><li>OpenAI API</li></ul>
+                <p class="dialog-category">Workspace booking</p>
+                <h2 id="project-title">SeatSync</h2>
+                <p>SeatSync lets people book a particular seat for a particular time. The demo catalogue spans Mangaluru, Bengaluru and Hubballi, with libraries, coworking spaces, study centres and private offices.</p>
+                <h3>From discovery to reservation</h3>
+                <p>Search by city or neighbourhood, compare hourly rates and amenities, then choose a date and open the floor plan. Signed-in members can hold several available seats together. A countdown shows how long they have to finish checkout.</p>
+                <h3>Distributed locking</h3>
+                <p>Suppose two people choose desks S3 and S4 for the same half hour. SeatSync takes an eight-second Redis lease for each workspace, seat and slot, always in the same order. Each request has its own token, so only its owner can release a lock. PostgreSQL then locks the inventory rows and gives the customer five minutes to check out. Both desks are held together or neither is held. If Redis is unavailable, the database still enforces seat ownership.</p>
+                <h3>Idempotent checkout</h3>
+                <p>If a connection drops after a hold or confirmation, the client can retry with the same idempotency key. SeatSync stores the outcome alongside the reservation in one database transaction. A matching retry receives the saved result. Reusing the key with different seat selections returns a conflict. Confirmation requires a verified Easebuzz sandbox payment.</p>
+                <h3>What happened under load</h3>
+                <p>In a local k6 test, 100 accounts requested one seat across two app instances. One hold persisted and 99 requests received a conflict. In a separate test, ten simultaneous confirmation requests for one verified payment fixture produced one booking allocation and one payment record.</p>
+                <ul class="tags" aria-label="Technologies"><li>Next.js</li><li>TypeScript</li><li>PostgreSQL</li><li>Prisma</li><li>Redis</li><li>Easebuzz</li><li>k6</li></ul>
+                <p class="project-links"><a href="https://booking-system-s4ip.vercel.app/" target="_blank" rel="noopener noreferrer">Open live demo <span aria-hidden="true">↗</span></a> <a href="https://github.com/clavinm/booking-system" target="_blank" rel="noopener noreferrer">View repository <span aria-hidden="true">↗</span></a></p>
+              </template>
+              <template class="project-media">
+                <img src="./assets/projects/seatsync-home.webp" alt="SeatSync homepage with workspace search and the Reading Room in Kadri, Mangaluru." decoding="async">
+                <img src="./assets/projects/seatsync-seats.webp" alt="The Common Ground floor plan with standard desks S3 and S4 selected for the 8:30–9:00 PM slot." decoding="async">
+                <img class="checkout-detail" src="./assets/projects/seatsync-checkout.webp" alt="Checkout detail showing two desks at ₹74.50 each, ₹149 total and a five-minute hold." decoding="async">
               </template>
             </li>
 
-            <li class="project" data-category="mobile" id="fieldkit">
-              <a class="project-button" href="#project/fieldkit" aria-haspopup="dialog" aria-label="Open FieldKit project details">
-                <div class="project-art field-art" aria-hidden="true">
-                  <div class="field-phone">
-                    <div class="field-map"><span></span><span></span><span></span></div>
-                    <div class="field-card"><small>Saved route</small><strong>Ridge Loop</strong><small>8.4 km · Offline map ready</small></div>
-                  </div>
-                  <div class="field-brand"><strong>FieldKit</strong><span>Trail maps for mobile</span></div>
-                </div>
-                <span class="project-caption"><span><strong>FieldKit</strong><small>Mobile app · Concept</small></span><span class="project-open" aria-hidden="true">+</span></span>
+            <li class="project" data-category="app web" id="appointment-system" data-film="./assets/projects/appointment-system-preview.mp4">
+              <a class="project-button" href="#project/appointment-system" aria-haspopup="dialog" aria-label="Open Appointment Management project details">
+                <div class="project-art" data-description="Appointment scheduling with test consultation slots" aria-hidden="true"><img src="./assets/projects/appointment-overview.webp" alt="" decoding="async"></div>
+                <span class="project-caption"><span><strong>Appointment Management</strong><small>Clinical scheduling</small></span><span class="project-open" aria-hidden="true">+</span></span>
               </a>
               <template class="project-details">
-                <p class="dialog-category">Mobile app concept</p>
-                <h2 id="project-title">FieldKit</h2>
-                <p>An offline-first wilderness navigation and trail mapping app for recording backcountry paths and reading elevation profiles when cellular signal is absent.</p>
-                <h3>What it explores</h3>
-                <p>Vector tile rendering with MapLibre, persistent spatial indexing in SQLite, and energy-conserving GPS location tracking tailored for extended outdoor expeditions.</p>
-                <ul class="tags" aria-label="Proposed technologies"><li>Flutter</li><li>MapLibre</li><li>SQLite</li><li>GeoJSON</li><li>Sensors</li></ul>
+                <p class="dialog-category">Clinical scheduling</p>
+                <h2 id="project-title">Appointment Management</h2>
+                <p>An installable progressive web app for clinic appointments, built with React and a Node.js API. Open the public demo in a browser and choose Install Now. Open it as an installed app to choose User Login or Receptionist Login. Patients can create an account or sign in, while reception staff enter their access key.</p>
+                <h3>A visit from start to finish</h3>
+                <p>Doctors publish consultation slots by date. Receptionists register a patient, look up the doctor’s available times and create an appointment. They can also cancel a booking. Doctors see their schedule, while patients have a separate view of their booked visits.</p>
+                <h3>Staff access</h3>
+                <p>Administrators add doctors and receptionists, verify staff accounts and manage their details. The React interface presents each role with its own screens, backed by an Express API and MongoDB.</p>
+                <ul class="tags" aria-label="Technologies"><li>React</li><li>TypeScript</li><li>TanStack Query</li><li>Vite</li><li>Node.js</li><li>Express</li><li>MongoDB</li><li>Mongoose</li><li>PWA</li></ul>
+                <p class="project-links"><a href="https://appointment-mu.vercel.app/" target="_blank" rel="noopener noreferrer">Open live demo <span aria-hidden="true">↗</span></a> <a href="https://github.com/clavinm/Appoitment-System" target="_blank" rel="noopener noreferrer">View repository <span aria-hidden="true">↗</span></a></p>
+              </template>
+              <template class="project-media">
+                <img src="./assets/projects/appointment-slots.webp" alt="The running receptionist dashboard displays available and occupied consultation times for Dr. Demo." decoding="async">
+                <img src="./assets/projects/appointment-assignment.webp" alt="A test patient assigned to the 09:15 consultation slot." decoding="async">
+                <img src="./assets/projects/appointment-directory.webp" alt="The patient directory lists fictional test accounts in the running clinic app." decoding="async">
+                <img src="./assets/projects/appointment-install.webp" alt="Welcome screen immediately after pressing Install Now, with the loading indicator visible." decoding="async">
+                <img src="./assets/projects/appointment-roles.webp" alt="The standalone app opens with a choice of User Login or Receptionist Login." decoding="async">
+                <img src="./assets/projects/appointment-patient.webp" alt="User registration with username, email and password, and a link for existing accounts." decoding="async">
+                <img src="./assets/projects/appointment-signin.webp" alt="Receptionist sign-in with a staff access key." decoding="async">
               </template>
             </li>
 
-            <li class="project" data-category="web" id="release-room">
-              <a class="project-button" href="#project/release-room" aria-haspopup="dialog" aria-label="Open Release Room project details">
-                <div class="project-art release-art" aria-hidden="true">
-                  <div class="release-window">
-                    <div class="release-title"><strong>Release Room</strong><span>v2.4.0</span></div>
-                    <div class="release-summary"><span>Release checklist</span><strong>3 of 4 complete</strong></div>
-                    <div class="release-bar"></div>
-                    <div class="release-list"><span>Build verified</span><span>Store assets reviewed</span><span>Rollout scheduled</span></div>
-                  </div>
-                </div>
-                <span class="project-caption"><span><strong>Release Room</strong><small>Web app · Concept</small></span><span class="project-open" aria-hidden="true">+</span></span>
+            <li class="project" data-category="web" id="campus360" data-film="./assets/projects/campus360-preview.mp4">
+              <a class="project-button" href="#project/campus360" aria-haspopup="dialog" aria-label="Open Campus360 project details">
+                <div class="project-art cover-campus360" data-description="Campus360 department coordinator dashboard" aria-hidden="true"><img src="./assets/projects/campus-dashboard.webp" alt="" decoding="async"></div>
+                <span class="project-caption"><span><strong>Campus360</strong><small>College management</small></span><span class="project-open" aria-hidden="true">+</span></span>
               </a>
               <template class="project-details">
-                <p class="dialog-category">Web app concept</p>
-                <h2 id="project-title">Release Room</h2>
-                <p>A mission-control coordination dashboard for mobile engineering teams orchestrating synchronized multi-platform app store releases and gradual staged rollouts.</p>
-                <h3>What it explores</h3>
-                <p>Unified verification checklists that consolidate test flight builds, store screenshots, localization strings, and live phased-rollout percentage monitors in one real-time workspace.</p>
-                <ul class="tags" aria-label="Proposed technologies"><li>React</li><li>TypeScript</li><li>Node.js</li><li>WebSockets</li><li>GitHub APIs</li></ul>
+                <p class="dialog-category">College management</p>
+                <h2 id="project-title">Campus360</h2>
+                <p>During my November–December 2023 internship at St Joseph Engineering College, Mangaluru, I contributed to Campus360, a React and Node.js application for faculty and students. My work focused on the attendance and internal marks modules. The frontend uses TanStack Query v4 to fetch and cache server data. An Express API on Node.js stores college records in MongoDB through Mongoose.</p>
+                <h3>Marking attendance</h3>
+                <p>A faculty member can mark the whole class present, then record individual absences. The same screen shows classes conducted, present and absent counts, and the attendance percentage for each student. I also implemented a PDF attendance report that groups records by student and places present or absent marks under each class date.</p>
+                <h3>Coordinating a department</h3>
+                <p>The coordinator dashboard summarises the branch, semester, students and sections. Coordinators can organise students into divisions, review unassigned students and search or filter the faculty directory by department.</p>
+                <ul class="tags" aria-label="Technologies"><li>React</li><li>TanStack Query v4</li><li>React Router</li><li>Vite</li><li>Recharts</li><li>styled-components</li><li>React PDF</li><li>Node.js</li><li>Express</li><li>MongoDB</li><li>Mongoose</li></ul>
+                <p class="project-links"><a href="https://github.com/clavinm/campus360" target="_blank" rel="noopener noreferrer">Private repository <span aria-hidden="true">↗</span></a></p>
+              </template>
+              <template class="project-media">
+                <img src="./assets/projects/campus-attendance.webp" alt="Attendance dialog with individual present and absent controls and the Mark all Present action." decoding="async">
+                <img src="./assets/projects/campus-divisions.webp" alt="Divisions screen with student assignments and division sizes." decoding="async">
+                <img src="./assets/projects/campus-roster.webp" alt="Student assignment list. Student identifiers and contact details are masked." decoding="async">
+                <img src="./assets/projects/campus-faculty.webp" alt="Faculty directory with department filters, search and staff cards." decoding="async">
               </template>
             </li>
+
+            <li class="project" data-category="web" id="furniture-website" data-film="./assets/projects/furniture-website-preview.mp4">
+              <a class="project-button" href="#project/furniture-website" aria-haspopup="dialog" aria-label="Open Furniture Mart project details">
+                <div class="project-art cover-furniture-website" data-description="Souza Furniture Mart storefront homepage running with its sample catalogue" aria-hidden="true"><img src="./assets/projects/mart-home.webp" alt="" decoding="async"></div>
+                <span class="project-caption"><span><strong>Furniture Mart</strong><small>Furniture storefront</small></span><span class="project-open" aria-hidden="true">+</span></span>
+              </a>
+              <template class="project-details">
+                <p class="dialog-category">Furniture storefront</p>
+                <h2 id="project-title">Furniture Mart</h2>
+                <p>I built Souza Furniture Mart from April to June 2022 as a PHP e-commerce project. The storefront organises furniture into beds, dining sets, chairs, tables and sofas. A shopper can narrow the catalogue by category, compare prices and open an item to see its dimensions and reviews.</p>
+                <h3>Customer checkout</h3>
+                <p>Registered customers can choose quantities, manage their cart and enter delivery details at checkout. The project includes a Stripe payment integration and links order items to an invoice number.</p>
+                <h3>Managing orders</h3>
+                <p>A separate administrator dashboard manages categories, products and customers. Staff can review pending orders, mark them verified or delivered, and generate invoices.</p>
+                <ul class="tags" aria-label="Technologies"><li>PHP</li><li>MySQL</li><li>Bootstrap</li><li>Stripe</li><li>PHPMailer</li></ul>
+                <p class="project-links"><a href="https://github.com/clavinm/Furniture-Website" target="_blank" rel="noopener noreferrer">View repository <span aria-hidden="true">↗</span></a></p>
+              </template>
+              <template class="project-media">
+                <img src="./assets/projects/mart-catalog.webp" alt="Furniture Mart product catalogue with category filters, prices and detail links." decoding="async">
+                <img src="./assets/projects/mart-product.webp" alt="Furniture Mart item page with dimensions, price, quantity, cart and customer reviews." decoding="async">
+              </template>
+            </li>
+
+            <li class="project" data-category="web" id="joshiana-12" data-film="./assets/projects/joshiana-12-preview.mp4">
+              <a class="project-button" href="#project/joshiana-12" aria-haspopup="dialog" aria-label="Open Joshiana 12.0 project details">
+                <div class="project-art cover-joshiana-12" data-description="Archived Joshiana 12.0 event directory" aria-hidden="true"><img src="./assets/projects/festival-events.webp" alt="" decoding="async"></div>
+                <span class="project-caption"><span><strong>Joshiana 12.0</strong><small>Event registration</small></span><span class="project-open" aria-hidden="true">+</span></span>
+              </a>
+              <template class="project-details">
+                <p class="dialog-category">Event registration</p>
+                <h2 id="project-title">Joshiana 12.0</h2>
+                <p>I helped design and develop the registration website for Joshiana 12.0, the national-level IT fest at St Joseph Engineering College in Mangaluru. I worked on the project in August and September 2023.</p>
+                <h3>Participant registration</h3>
+                <p>The portal brought event registration and payment together for participating teams. A separate admin dashboard gave the organising team a place to manage registrations during the fest.</p>
+                <h3>The event</h3>
+                <p>On 21–22 September 2023, the Department of Computer Applications hosted 22 teams and 269 participants across ten events, including coding, web design and an IT quiz.</p>
+                <p class="photo-credit">The website images show the archived 12.0 festival introduction and event directory.</p>
+              </template>
+              <template class="project-media">
+                <img src="./assets/projects/festival-intro.webp" alt="Archived Joshiana website with the 12.0 festival emblem and 2023 introduction." decoding="async">
+                <img src="./assets/projects/festival-events.webp" alt="Archived event directory with Cyber Warfare, Strategist, Web Wizards and Reconnaissance posters." decoding="async">
+              </template>
+            </li>
+
+
           </ul>
+          <p class="gallery-empty" hidden>AI projects coming soon.</p>
           <canvas class="gallery-surface" aria-hidden="true" hidden></canvas>
           <span class="gallery-focus" aria-hidden="true">
             <span class="crosshair tl" aria-hidden="true"></span>
@@ -257,11 +319,11 @@
         </div>
 
         <div class="gallery-footer shell">
-          <div class="gallery-caption" aria-live="polite"><strong>Campus Pocket</strong><span>Mobile app · Concept</span></div>
+          <div class="gallery-caption" aria-live="polite"><strong>SchoolPhins &amp; CollegePhins</strong><span>Mobile Application Team Lead</span></div>
           <p class="gallery-hint visually-hidden"></p>
           <div class="gallery-nav visually-hidden" role="group" aria-label="Browse project strip">
             <button type="button" data-step="-1" aria-label="Previous project"><span aria-hidden="true">‹</span></button>
-            <span class="gallery-index" aria-hidden="true">1 / 5</span>
+            <span class="gallery-index" aria-hidden="true">1 / 7</span>
             <button type="button" data-step="1" aria-label="Next project"><span aria-hidden="true">›</span></button>
           </div>
         </div>
@@ -278,9 +340,11 @@
           <div class="about-copy">
             <div class="about-intro">
               <h2 id="about-title">About me</h2>
-              <p class="about-lead">I develop mobile and web apps and lead their release, from code reviews through app-store rollout.</p>
+              <p class="about-lead">I’m the Mobile Application Team Lead at ParroPhins. I build mobile and web apps and lead the team from code review through app-store release.</p>
               <p class="about-body">At Parrophins, I’ve worked on student and staff apps covering sign-in, leave requests, and fee payments. I also built BudgetAI’s Python assistant for budget planning and conversation.</p>
             
+              <p class="project-links"><a href="https://github.com/clavinm" target="_blank" rel="noopener noreferrer">GitHub @clavinm <span aria-hidden="true">↗</span></a></p>
+
               <!-- Three rolling odometer metrics matching reference -->
               <div class="about-stats-grid">
                 <div class="stat-card" data-odometer-box>
@@ -349,9 +413,26 @@
     <!-- 4. Contact Screen (Close-up eye crop with interactive composer) -->
     <section class="screen contact-screen" id="contact" aria-labelledby="contact-title">
       <h2 class="visually-hidden" id="contact-title">Contact Clavin</h2>
-      <div class="backdrop-eyes-layer" aria-hidden="true">
-        <img src="./assets/clavin-1500.webp" alt="" class="backdrop-eyes-img" width="1500" height="2000">
+      <div class="backdrop-eyes-layer" aria-hidden="true"></div>
+      <div class="eye-stage" aria-hidden="true">
+        <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+          <defs>
+            <linearGradient id="eye-wipe-gradient" gradientUnits="userSpaceOnUse">
+              <stop stop-color="white"/><stop offset="1" stop-color="black"/>
+            </linearGradient>
+            <filter id="eye-wipe-noise" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency=".009 .065" numOctaves="2" seed="3" result="noise"/>
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+            <mask id="eye-wipe" maskUnits="objectBoundingBox" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1" height="1">
+              <rect id="eye-wipe-field" fill="url(#eye-wipe-gradient)" filter="url(#eye-wipe-noise)"/>
+            </mask>
+          </defs>
+        </svg>
+        <div class="eye-photo"><img src="./assets/clavin-shot-about.png" alt="" width="1920" height="1080"></div>
+        <canvas class="eye-cloud"></canvas>
       </div>
+      <div class="eye-outline" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="contact-card-wrap shell">
         <!-- Social channel selector tabs as in reference -->
         <div class="contact-channels" role="tablist" aria-label="Contact channels">
@@ -395,6 +476,7 @@
             <span class="composer-disclaimer">By sending, you connect directly with Clavin Moras</span>
           </div>
         </form>
+        <p class="project-links contact-profile"><a href="https://github.com/clavinm" target="_blank" rel="noopener noreferrer">GitHub @clavinm <span aria-hidden="true">↗</span></a></p>
       </div>
     </section>
 
@@ -413,7 +495,7 @@
             <button type="button" class="btn-case-back" id="close-project" aria-label="Back to projects">
               <span class="back-arrow" aria-hidden="true">‹</span> All projects
             </button>
-            <span class="case-index-tag" id="case-index-tag">01 / 05</span>
+            <span class="case-index-tag" id="case-index-tag">01 / 07</span>
           </div>
 
           <div class="panel-body" id="dialog-content"></div>

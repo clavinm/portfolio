@@ -33,8 +33,12 @@ const portfolioMotion = Object.freeze({
     inkScale: .97,
     whiteField: 33,
     grayExposure: .31,
-    dotsPerHeight: 147,
-    dotStrength: .25
+    // Live scenes/hero/preset.json, particles, depth, look and intro.
+    sculpture: Object.freeze({ count: 408000, countMobile: 120000, size: .5,
+      sizeRandom: .4, density: 1.5, depthDensity: 1.4, depthScale: .16,
+      depthCurve: 1.01, brightness: 3.15, assemble: 1.6, flight: 1.6,
+      settledInk: .55 // Local grayscale calibration, starting.mov CFR 266 and 294.
+    })
   }),
   body: Object.freeze({
     // Review-space point and eye measurements. See notes/body-build-verification.md.
@@ -45,9 +49,8 @@ const portfolioMotion = Object.freeze({
     aboutEyes: seatedEyes,
     eyeSpanRatio: Math.hypot(34, 3) / seatedEyes.span,
     eyeRollDelta: Math.atan2(-3, 34) * 180 / Math.PI - seatedEyes.roll,
-    // Per-axis response in review pixels / degrees. Home camera follow is
-    // unavailable; the local portrait shares the measured header follow.
-    home: Object.freeze({ x: 1.1, y: 1.6, roll: .19, zoom: .007 }),
+    // Live Home updateCamera interpolates camera.limit to photo.limit after development.
+    home: Object.freeze({ limit: 8, fov: 10, followAt60Hz: .11, relief: .16 }),
     // onclick-page-transitions.mov CFR60 f132–348. The film contains this
     // forward run and the same compressed frames in reverse after f216.
     homeShot: Object.freeze({ end: 348-132, push: 192-132, close: 288-132,
@@ -123,7 +126,9 @@ const portfolioMotion = Object.freeze({
   case: Object.freeze({ timelineSpeed: 1.2, panelMs: 1100, morphMs: 1300 }),
   about: Object.freeze({ sweepMs: 1400, counterMs: 2200 }),
   contact: Object.freeze({ revealMs: 1300, replyExampleMs: 2600 }),
-  route: Object.freeze({ speed: 1.2, cutMs: 300, flyThroughMs: 1100 })
+  // Saved main-Cm-r6kin.js:5049, mm, F, he and R.
+  route: Object.freeze({ speed: 1.2, cutMs: 300, flyThroughMs: 1100,
+    filmRate: 1.3, pullBack: .8, overlap: .08, eyeExitLeadMs: 80 })
 });
 
 function dampedStep(position, velocity, goal, rate, seconds) {
@@ -138,4 +143,17 @@ function dampedStep(position, velocity, goal, rate, seconds) {
 
 function motionFollow(fraction, seconds) {
   return 1 - (1 - fraction) ** (60 * seconds);
+}
+
+function motionBezier(value, [x1, y1, x2, y2]) {
+  if (value <= 0 || value >= 1) return value;
+  const component = (t, p1, p2) => 3 * t * (1 - t) * ((1 - t) * p1 + t * p2) + t ** 3;
+  let low = 0;
+  let high = 1;
+  for (let iteration = 0; iteration < 18; iteration += 1) {
+    const t = (low + high) / 2;
+    if (component(t, x1, x2) < value) low = t;
+    else high = t;
+  }
+  return component((low + high) / 2, y1, y2);
 }

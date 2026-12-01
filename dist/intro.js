@@ -1,106 +1,140 @@
+// Stratified sampling places more points on lit, near surfaces. The atlas is
+// bundled locally so direct-file previews and HTTP use the same sculpture.
 function createIntroSurface(canvas, config, image) {
-  if (typeof PortfolioThree === "undefined") return null;
-  const { Camera, GLSL3, Mesh, PlaneGeometry, RawShaderMaterial, Scene, Vector2, WebGLRenderer } = PortfolioThree;
+  if (typeof PortfolioThree === "undefined" || typeof introRelief === "undefined") return null;
+  const { BufferGeometry, BufferAttribute, Points, RawShaderMaterial, Scene, Camera,
+    Vector2, WebGLRenderer, GLSL3 } = PortfolioThree;
   let renderer;
   try {
     renderer = new WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: false });
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 
-  const resolution = new Vector2();
-  const portrait = { value: 0 };
-  const clearDots = { value: 0 };
-  const texture = location.protocol === "file:" ? null : new PortfolioThree.TextureLoader().load(image.currentSrc || image.src);
-  const layout = new Vector2();
-  const geometry = new PlaneGeometry(2, 2);
+  const preset = config.sculpture;
+  const { width, height, data } = introRelief;
+  const field = Uint8Array.from(atob(data), char => char.charCodeAt(0));
+  const mass = new Float64Array(width * height);
+  let total = 0;
+  for (let pixel = 0; pixel < mass.length; pixel++) {
+    const tone = field[2*pixel] / 255;
+    const depth = field[2*pixel+1] / 255;
+    total += tone ** preset.density * depth ** preset.depthDensity;
+    mass[pixel] = total;
+  }
+  const count = matchMedia("(max-width: 900px)").matches ? preset.countMobile : preset.count;
+  const positions = new Float32Array(3 * count);
+  const samples = new Float32Array(2 * count);
+  let seed = 24301;
+  function random() {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  let pixel = 0;
+  for (let i = 0; i < count; i++) {
+    const threshold = (i + random()) * total / count;
+    while (pixel < mass.length - 1 && mass[pixel] < threshold) pixel++;
+    positions[3*i] = (pixel % width + random()) / width;
+    positions[3*i+1] = (Math.floor(pixel / width) + random()) / height;
+    positions[3*i+2] = field[2*pixel+1] / 255;
+    samples[2*i] = field[2*pixel] / 255;
+    samples[2*i+1] = random();
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(positions, 3));
+  geometry.setAttribute("toneSeed", new BufferAttribute(samples, 2));
+  const uniforms = {
+    crop: {value: new Vector2()}, anchor: {value: new Vector2()}, clock: {value: 0},
+    reveal: {value: 0}, clear: {value: 0}, radius: {value: 0},
+    assemble: {value: preset.assemble}, flight: {value: preset.flight},
+    relief: {value: preset.depthScale}, depthCurve: {value: preset.depthCurve},
+    randomSize: {value: preset.sizeRandom}, brightness: {value: preset.brightness},
+    settledInk: {value: preset.settledInk}
+  };
   const material = new RawShaderMaterial({
-    glslVersion: GLSL3,
-    uniforms: {
-      uResolution: { value: resolution }, uCrop: {value: layout},
-      uPhoto: {value: texture}, uHasPhoto: {value: Boolean(texture)},
-      uAnchor: {value: .5},
-      uPortrait: portrait,
-      uClearDots: clearDots,
-      uDensity: { value: config.dotsPerHeight },
-      uStrength: { value: config.dotStrength }
-    },
+    glslVersion: GLSL3, transparent: true, depthTest: false, depthWrite: false, uniforms,
     vertexShader: `
+      precision highp float;
       in vec3 position;
+      in vec2 toneSeed;
+      uniform vec2 crop, anchor;
+      uniform float clock, reveal, clear, radius, flight, assemble, relief, depthCurve, randomSize, brightness, settledInk;
+      out float opacity;
+      out float diameter;
+      out float ink;
       void main() {
-        gl_Position = vec4(position, 1.0);
-      }
-    `,
+        float seed = toneSeed.y;
+        float t = clamp((clock - seed * assemble) / flight, 0., 1.);
+        if (t <= 0. || reveal <= 0. || clear >= 1.) {
+          gl_Position = vec4(2.,2.,2.,1.); gl_PointSize = 1.; opacity = 0.; diameter = 1.; ink = 0.; return;
+        }
+        float depth = pow(position.z, depthCurve);
+        vec2 finalXY = ((position.xy - anchor * (1.-crop)) / crop * 2.-1.) * vec2(1.,-1.);
+        float distanceAtRest = 1.-(depth-.5)*relief;
+        vec3 rest = vec3(finalXY * distanceAtRest, distanceAtRest);
+        float remaining = pow(1.-t, 4.);
+        float ray = 1.-1.04*remaining;
+        float angle = fract(seed*7919.)*6.2831853;
+        vec3 place = rest * ray;
+        place.xy += normalize(finalXY + .35*vec2(cos(angle),sin(angle)) + .0001)
+                    * .12 * remaining * remaining;
+        place.xy += .06*vec2(sin(angle+clock*.25),cos(angle+clock*.25))*pow(remaining,1.5);
+        gl_Position = vec4(place.xy,0.,place.z);
+        float grain = mix(1., .35 + 2.4*pow(fract(seed*3571.),4.), randomSize);
+        float sharp = radius * grain / max(place.z,.05);
+        diameter = clamp(sharp,1.,radius*40.);
+        gl_PointSize = diameter;
+        float linearTone = pow(toneSeed.x,2.2);
+        float tone = pow(linearTone*brightness / (1.+linearTone*(brightness-1.)), 1./2.2);
+        float flare = .4*sin(t*3.14159265);
+        ink = mix(1.,settledInk,smoothstep(.5,1.,reveal));
+        opacity = min(1.,sharp*sharp) * mix(depth * (.15+.85*tone),1.,flare) *
+                  smoothstep(0.,.12,t) * (1.-clear) * reveal;
+      }`,
     fragmentShader: `
       precision highp float;
-      uniform vec2 uResolution, uCrop;
-      uniform sampler2D uPhoto;
-      uniform bool uHasPhoto;
-      uniform float uAnchor;
-      uniform float uPortrait;
-      uniform float uClearDots;
-      uniform float uDensity;
-      uniform float uStrength;
-      out vec4 fragColor;
-
+      in float opacity;
+      in float diameter;
+      in float ink;
+      out vec4 color;
       void main() {
-        vec2 tile = gl_FragCoord.xy * uDensity / uResolution.y;
-        vec2 cell = floor(tile);
-        float seed = fract(sin(dot(cell, vec2(93.21, 41.73))) * 43758.54);
-        float dotMask = 1.0 - smoothstep(.11, .42, length(fract(tile) - .5));
-        float develop = smoothstep(seed - .17, seed + .17, uPortrait);
-        vec2 uv = gl_FragCoord.xy / uResolution;
-        vec2 offset = vec2(uAnchor, .5) * (1. - uCrop);
-        float light = uHasPhoto ? dot(texture(uPhoto, uv*uCrop+offset).rgb, vec3(.2126,.7152,.0722)) : .5;
-        float speck = fract(sin(dot(gl_FragCoord.xy, vec2(13.31, 81.13))) * 15371.721);
-        float alpha = develop * uPortrait * (1.0 - uClearDots) *
-                      smoothstep(1. - light, 1., speck) * (.55 + dotMask * uStrength);
-        fragColor = vec4(vec3(.40 + light * .55), alpha);
-      }
-    `
+        float coverage = diameter <= 2. ? 1. : 1.-smoothstep(1.-2./diameter,1.,length(gl_PointCoord-.5)*2.);
+        color = vec4(vec3(ink),clamp(opacity*coverage,0.,1.));
+      }`
   });
-  const mesh = new Mesh(geometry, material);
-  mesh.frustumCulled = false;
+  const points = new Points(geometry, material);
+  points.frustumCulled = false;
   const scene = new Scene();
-  scene.add(mesh);
+  scene.add(points);
   const camera = new Camera();
-  renderer.setClearColor(0, 0);
-
+  renderer.setClearColor(0,0);
+  let visible = true;
   return {
     resize() {
-      renderer.setPixelRatio(window.devicePixelRatio);
-      renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-      renderer.getDrawingBufferSize(resolution);
-      const aspect = resolution.x / resolution.y;
-      const source = image.naturalWidth / image.naturalHeight;
-      layout.set(Math.min(1, aspect/source), Math.min(1, source/aspect));
-      material.uniforms.uAnchor.value = parseFloat(getComputedStyle(image).objectPosition) / 100;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      renderer.setPixelRatio(devicePixelRatio);
+      renderer.setSize(w,h,false);
+      const ratio = (w/h) / (width/height);
+      uniforms.crop.value.set(Math.min(1,ratio), Math.min(1,1/ratio));
+      const [ax,ay] = getComputedStyle(image).objectPosition.split(" ").map(parseFloat);
+      uniforms.anchor.value.set(ax/100,ay/100);
+      uniforms.radius.value = preset.size * Math.sqrt(canvas.width*canvas.height/count);
     },
-    draw(portraitProgress, clearProgress) {
-      portrait.value = portraitProgress;
-      clearDots.value = clearProgress;
-      renderer.render(scene, camera);
+    draw(progress, clear, seconds) {
+      const active = progress > 0 && clear < 1;
+      if (active) {
+        uniforms.clock.value = seconds;
+        uniforms.reveal.value = progress;
+        uniforms.clear.value = clear;
+        renderer.render(scene,camera);
+      } else if (visible) renderer.clear();
+      visible = active;
     },
     dispose() {
-      texture?.dispose();
       geometry.dispose();
       material.dispose();
       renderer.dispose();
     }
   };
-}
-
-function introBezier(value, [x1, y1, x2, y2]) {
-  if (value <= 0 || value >= 1) return value;
-  const component = (t, p1, p2) => 3 * t * (1 - t) * ((1 - t) * p1 + t * p2) + t ** 3;
-  let low = 0;
-  let high = 1;
-  for (let iteration = 0; iteration < 18; iteration += 1) {
-    const t = (low + high) / 2;
-    if (component(t, x1, x2) < value) low = t;
-    else high = t;
-  }
-  return component((low + high) / 2, y1, y2);
 }
 
 async function playHeroIntro() {
@@ -116,7 +150,10 @@ async function playHeroIntro() {
   const arrow = cue.querySelector("path");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const onHome = () => root.dataset.screen === "hero" && (!location.hash || location.hash === "#top") && window.scrollY === 0;
-  if (reduced.matches || !onHome() || document.hidden) return;
+  if (reduced.matches || !onHome() || document.hidden) {
+    delete root.dataset.intro;
+    return;
+  }
 
   const config = portfolioMotion.intro;
   const inkSpread = document.querySelector("#name-liquid feMorphology");
@@ -194,11 +231,11 @@ async function playHeroIntro() {
   }, options);
 
   try {
-    const ready = await Promise.race([
+    await Promise.race([
       Promise.all([document.fonts.ready, portrait.decode()]).then(() => true),
       new Promise((resolve) => { assetTimeout = setTimeout(() => resolve(false), config.assetWaitMs); })
     ]);
-    if (!ready || !onHome() || document.hidden || reduced.matches) {
+    if (!onHome() || document.hidden || reduced.matches) {
       finish();
       return;
     }
@@ -220,7 +257,7 @@ async function playHeroIntro() {
       const [first, last] = config.tracks[key];
       return clamp((localFrame - first + 1) / (last - first + 1));
     };
-    const room = introBezier(clamp((ms - config.room.startMs) / config.room.durationMs), config.room.ease);
+    const room = motionBezier(clamp((ms - config.room.startMs) / config.room.durationMs), config.room.ease);
     const photo = sample("portrait");
     const color = sample("color");
     root.style.setProperty("--portrait-reveal", photo);
@@ -249,9 +286,9 @@ async function playHeroIntro() {
         : 1 - (1 - config.inkScale) * remaining);
     }
     const arrowProgress = sample("arrow");
-    arrow.style.setProperty("--intro-stroke", 1 - introBezier(arrowProgress, config.arrowEase));
+    arrow.style.setProperty("--intro-stroke", 1 - motionBezier(arrowProgress, config.arrowEase));
     arrow.style.setProperty("--intro-arrow-visibility", arrowProgress > 0 ? 1 : 0);
-    surface?.draw(photo, 1 - (1 - color) * (1 - room));
+    surface?.draw(photo, 1 - (1 - color) * (1 - room), (localFrame - config.tracks.portrait[0] + 1) / config.fps);
   }
 
   const blank = "rgb(" + Array(3).fill(config.whiteField).join(" ") + ")";

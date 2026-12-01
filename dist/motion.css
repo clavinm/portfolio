@@ -274,7 +274,7 @@ html.is-transitioning * {
   color: var(--light);
 }
 
-.intro-surface, .hero-trail {
+.intro-surface {
   position: absolute;
   z-index: 2;
   inset: 0;
@@ -614,24 +614,21 @@ html.is-transitioning * {
   opacity: 0;
 }
 
+.gallery-viewport[data-surface="true"] .project-list { z-index: 2; }
+
 .project-peek {
   display: none;
   position: absolute;
-  z-index: 4;
-  inset: 12% 14% auto;
-  aspect-ratio: 1.62;
-  overflow: hidden;
-  border: 1px solid #cdebe6;
-  border-radius: .35rem;
-  box-shadow: 0 1rem 2.5rem rgba(2, 16, 20, 0.7);
-  opacity: 0;
-  transform: translateY(8%) scale(.96);
-  transition: transform .45s cubic-bezier(.17, .75, .24, 1), opacity .38s ease;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   pointer-events: none;
 }
-.project-peek .project-art { aspect-ratio: inherit; }
-.project-list[data-animated="true"] .project-peek { display: block; }
-.project[data-preview="true"] .project-peek { opacity: 1; transform: none; }
+.project-list[data-layout="strip"] .project[data-preview="true"] .project-peek.playing {
+  display: block;
+  z-index: 2;
+}
 
 /* 3D Grid View with Paper Fold Curvature */
 .project-list[data-layout="grid"] {

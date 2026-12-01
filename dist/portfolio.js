@@ -23,8 +23,10 @@
   const gallery = createGalleryMotion({ list, projects, controls: document.querySelector(".gallery-nav") });
   const cursor = createMotionCursor();
   const body = createBodyMotion();
+  const eyes = createContactEyes();
   attachPanelScrolling(body);
-  createHeroTrail();
+  const root = document.documentElement;
+  let queuedFocus = false;
 
   let caseAnimation;
   let returning = false;
@@ -35,15 +37,42 @@
   const caseTiming = portfolioMotion.case;
   const narrowCase = matchMedia("(max-width: 900px)");
 
-  // Add inset peek clone to each project card
   for (const project of projects) {
-    const art = project.querySelector(".project-art");
-    const preview = document.createElement("div");
-    preview.className = "project-peek";
-    preview.setAttribute("aria-hidden", "true");
-    preview.append(art.cloneNode(true));
-    art.after(preview);
+    const video = document.createElement("video");
+    video.className = "project-peek";
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = "none";
+    video.setAttribute("aria-hidden", "true");
+    project.querySelector(".project-art").after(video);
   }
+
+  let activePreview = null;
+  function syncGalleryFilm() {
+    const canPlay = root.dataset.screen === "portfolio" && list.dataset.layout === "strip" &&
+      !list.hasAttribute("data-filtering") && !document.hidden && !reducedMotion.matches;
+    const card = canPlay && list.querySelector('.project[data-preview="true"]:not([hidden])');
+    const video = card ? card.querySelector("video") : null;
+    if (activePreview === video) return;
+    if (activePreview) {
+      activePreview.pause();
+      activePreview.classList.remove("playing");
+    }
+    activePreview = video;
+    if (!video) return;
+    if (!video.hasAttribute("src")) video.src = card.dataset.film;
+    video.play().then(() => {
+      if (activePreview === video) video.classList.add("playing");
+    }).catch(() => {}); // Keep the cover visible if autoplay is unavailable.
+  }
+
+  const previewChanges = new MutationObserver(syncGalleryFilm);
+  previewChanges.observe(root, {attributes: true, attributeFilter: ["data-screen"]});
+  previewChanges.observe(list, {subtree: true, attributes: true, attributeFilter: ["data-preview", "data-layout", "data-filtering", "hidden"]});
+  document.addEventListener("visibilitychange", syncGalleryFilm);
+  reducedMotion.addEventListener("change", syncGalleryFilm);
 
   function setPressed(buttons, active) {
     for (const button of buttons) {
@@ -51,20 +80,45 @@
     }
   }
 
-  // Filter project buttons
+  let selectedFilter = null;
+  let filterVersion = 0;
+  let filterFades = [];
+  const empty = document.querySelector(".gallery-empty");
+  const footer = document.querySelector(".gallery-footer");
+  const filterLayers = [list.parentElement, footer];
+
   for (const button of filters) {
-    button.addEventListener("click", () => {
-      const category = button.dataset.filter;
-      setPressed(filters, button);
-
-      let visible = 0;
-      for (const project of projects) {
-        project.hidden = category !== "all" && project.dataset.category !== category;
-        if (!project.hidden) visible += 1;
+    button.addEventListener("click", async () => {
+      const version = ++filterVersion;
+      selectedFilter = selectedFilter === button ? null : button;
+      setPressed(filters, selectedFilter);
+      list.dataset.filtering = "";
+      const opacity = filterLayers.map(layer => getComputedStyle(layer).opacity);
+      filterFades.forEach(fade => fade.cancel());
+      if (!reducedMotion.matches) {
+        filterFades = filterLayers.map((layer, i) => layer.animate(
+          [{opacity: opacity[i]}, {opacity: 0}], {duration: 145, easing: "ease-in", fill: "both"}
+        ));
+        await Promise.all(filterFades.map(fade => fade.finished.catch(() => {})));
+        if (version !== filterVersion) return;
+        filterFades.forEach(fade => fade.cancel());
       }
-
+      const category = selectedFilter?.dataset.filter;
+      for (const project of projects) {
+        project.hidden = Boolean(category && !project.dataset.category.split(" ").includes(category));
+      }
+      const visible = projects.filter(project => !project.hidden).length;
       count.textContent = visible === 1 ? "1 project" : `${visible} projects`;
-      gallery.refresh({ reset: true });
+      empty.hidden = visible > 0;
+      footer.hidden = !visible;
+      gallery.refresh({reset: true});
+      if (!reducedMotion.matches) {
+        filterFades = filterLayers.map(layer => layer.animate(
+          [{opacity: 0}, {opacity: 1}], {duration: 240, easing: "ease-out"}
+        ));
+        await Promise.all(filterFades.map(fade => fade.finished.catch(() => {})));
+      }
+      if (version === filterVersion) delete list.dataset.filtering;
     });
   }
 
@@ -103,179 +157,67 @@
     return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
   }
 
-  let isTransitioning = false;
+  let galleryTransition;
 
-  // Smooth 1.45s continuous zoom-in / zoom-out transition matching reference video test.mov
+  function cancelGalleryTransition() {
+    if (!galleryTransition) return;
+    for (const animation of galleryTransition.animations) animation.cancel();
+    document.documentElement.classList.remove("is-transitioning", "transition-hero-portfolio", "transition-portfolio-hero");
+    galleryTransition = undefined;
+  }
+
   async function transitionHeroToPortfolio(toWork) {
-    if (isTransitioning) return;
-    const currentScreen = document.documentElement.dataset.screen || "hero";
-    if (toWork && currentScreen === "portfolio") return;
-    if (!toWork && currentScreen === "hero") return;
-
-    // If intro skip button exists and is visible, dismiss intro cleanly
-    const skipBtn = document.querySelector(".intro-skip:not([hidden])");
-    if (skipBtn) skipBtn.click();
-
-    isTransitioning = true;
     const html = document.documentElement;
-    const heroScreen = document.querySelector(".hero-screen");
-    const workScreen = document.querySelector(".work-screen");
-    const heroCopy = heroScreen?.querySelector(".hero-stage-title");
-    const heroBottom = heroScreen?.querySelector(".hero-bottom");
-    const galleryViewport = workScreen?.querySelector(".gallery-viewport");
-    const portfolioBar = workScreen?.querySelector(".portfolio-bar, .work-toolbar, .work-heading");
-    const galleryFooter = workScreen?.querySelector(".gallery-footer");
-
+    if (html.dataset.homeContact) return;
+    const target = toWork ? "portfolio" : "hero";
+    const hash = toWork ? "#work" : "#top";
+    if (galleryTransition?.target === target) return;
+    cancelGalleryTransition();
+    if (html.dataset.screen === target) return;
+    document.querySelector(".intro-skip:not([hidden])")?.click();
+    if ((location.hash || "#top") !== hash) history.pushState(null, "", hash);
     if (reducedMotion.matches) {
-      if (toWork) {
-        if (location.hash !== "#work") history.pushState(null, "", "#work");
-        html.dataset.screen = "portfolio";
-      } else {
-        if (location.hash !== "#top") history.pushState(null, "", "#top");
-        html.dataset.screen = "hero";
-      }
-      isTransitioning = false;
       renderRoute();
       return;
     }
 
-    if (toWork) {
-      // 1. Entering Portfolio from Hero (1.45s continuous cinematic zoom)
-      html.classList.add("is-transitioning", "transition-hero-portfolio");
-      if (location.hash !== "#work") history.pushState(null, "", "#work");
-
-      // Update nav active indicator immediately
-      for (const link of navigation) {
-        if (link.dataset.go === "portfolio" || link.getAttribute("href") === "#work") {
-          link.setAttribute("aria-current", "page");
-        } else {
-          link.removeAttribute("aria-current");
-        }
-      }
-
-      body.recede();
-
-      // Animate Hero Copy out: translates upward and fades smoothly
-      const heroCopyAnim = heroCopy?.animate([
-        { transform: "translate3d(0, 0, 0)", opacity: 1, filter: "blur(0px)" },
-        { transform: "translate3d(0, -100px, 0)", opacity: 0, filter: "blur(10px)" }
-      ], {
-        duration: 1100,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      // Animate Hero Bottom out
-      const heroBottomAnim = heroBottom?.animate([
-        { opacity: 1, transform: "translate3d(0, 0, 0)" },
-        { opacity: 0, transform: "translate3d(0, 30px, 0)" }
-      ], {
-        duration: 600,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      // Zoom through the selected art first, then resolve the adjoining cards.
-      const activeWidth = list.querySelector(".project:not([hidden])").offsetWidth;
-      const expansion = galleryViewport.clientWidth / Math.max(1,activeWidth);
-      const viewportAnim = galleryViewport.animate([
-        {scale:expansion, opacity:0}, {scale:1, opacity:1}
-      ], {duration:2000 / portfolioMotion.route.speed, delay:200 / portfolioMotion.route.speed,
-        easing:"cubic-bezier(.165,.84,.44,1)", fill:"both"});
-      const toolbarTiming = {duration:900 / portfolioMotion.route.speed,
-        delay:950 / portfolioMotion.route.speed, fill:"both"};
-      const barAnim = portfolioBar.animate([{opacity:0},{opacity:1}],toolbarTiming);
-      const footerAnim = galleryFooter.animate([{opacity:0},{opacity:1}],toolbarTiming);
-
-      await Promise.all([
-        viewportAnim?.finished.catch(() => {}),
-        heroCopyAnim?.finished.catch(() => {}),
-        heroBottomAnim?.finished.catch(() => {}),
-        barAnim?.finished.catch(() => {}),
-        footerAnim?.finished.catch(() => {})
-      ]);
-
-      html.dataset.screen = "portfolio";
-      html.classList.remove("is-transitioning", "transition-hero-portfolio");
-
-      heroCopyAnim?.cancel();
-      heroBottomAnim?.cancel();
-      viewportAnim?.cancel();
-      barAnim?.cancel();
-      footerAnim?.cancel();
-
-      isTransitioning = false;
-      renderRoute();
-      // Refresh gallery after transition completes
-      setTimeout(() => gallery.refresh({ reset: false }), 0);
-    } else {
-      // 2. Returning to Hero from Portfolio
-      html.classList.add("is-transitioning", "transition-portfolio-hero");
-      if (location.hash !== "#top") history.pushState(null, "", "#top");
-
-      for (const link of navigation) {
-        if (link.getAttribute("href") === "#top") {
-          link.setAttribute("aria-current", "page");
-        } else {
-          link.removeAttribute("aria-current");
-        }
-      }
-
-      const viewportAnim = galleryViewport?.animate([
-        { transform: "scale(1) translate3d(0, 0, 0)", filter: "blur(0px) brightness(1)", opacity: 1 },
-        { transform: "scale(0.72) translate3d(0, 45px, 0)", filter: "blur(10px) brightness(0.6)", opacity: 0 }
-      ], {
-        duration: 950,
-        easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-        fill: "forwards"
-      });
-
-      const barAnim = portfolioBar?.animate([
-        { opacity: 1, translate: "0 0" },
-        { opacity: 0, translate: "0 -15px" }
-      ], {
-        duration: 400,
-        easing: "ease",
-        fill: "forwards"
-      });
-
-      const heroCopyAnim = heroCopy?.animate([
-        { transform: "translate3d(0, -40px, 0)", opacity: 0 },
-        { transform: "translate3d(0, 0, 0)", opacity: 1 }
-      ], {
-        duration: 900,
-        delay: 150,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      const heroBottomAnim = heroBottom?.animate([
-        { opacity: 0, transform: "translate3d(0, 15px, 0)" },
-        { opacity: 1, transform: "translate3d(0, 0, 0)" }
-      ], {
-        duration: 650,
-        delay: 350,
-        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        fill: "forwards"
-      });
-
-      await Promise.all([
-        viewportAnim?.finished.catch(() => {}),
-        heroCopyAnim?.finished.catch(() => {}),
-        heroBottomAnim?.finished.catch(() => {})
-      ]);
-
-      html.dataset.screen = "hero";
-      html.classList.remove("is-transitioning", "transition-portfolio-hero");
-
-      viewportAnim?.cancel();
-      barAnim?.cancel();
-      heroCopyAnim?.cancel();
-      heroBottomAnim?.cancel();
-
-      isTransitioning = false;
-      renderRoute();
+    const transition = {target, animations: []};
+    galleryTransition = transition;
+    html.classList.add("is-transitioning", toWork ? "transition-hero-portfolio" : "transition-portfolio-hero");
+    for (const link of navigation) {
+      if (link.getAttribute("href") === hash) link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
     }
+    const animate = (selector, frames, timing) => {
+      const node = document.querySelector(selector);
+      transition.animations.push(node.animate(frames, {...timing, fill:"both"}));
+    };
+    const easeOut = "cubic-bezier(.16,1,.3,1)";
+    if (toWork) {
+      body.recede();
+      animate(".hero-stage-title", [{translate:"0 0",opacity:1,filter:"blur(0px)"},
+        {translate:"0 -100px",opacity:0,filter:"blur(10px)"}], {duration:1100,easing:easeOut});
+      animate(".hero-bottom", [{translate:"0 0",opacity:1},{translate:"0 30px",opacity:0}],
+        {duration:600,easing:easeOut});
+      const activeWidth = list.querySelector(".project:not([hidden])")?.offsetWidth || list.parentElement.clientWidth;
+      const expansion = list.parentElement.clientWidth / Math.max(1,activeWidth);
+      const speed = portfolioMotion.route.speed;
+      animate(".gallery-viewport", [{scale:expansion,opacity:0},{scale:1,opacity:1}],
+        {duration:2000/speed,delay:200/speed,easing:"cubic-bezier(.165,.84,.44,1)"});
+      for (const selector of [".portfolio-bar",".gallery-footer"]) {
+        animate(selector,[{opacity:0},{opacity:1}],{duration:900/speed,delay:950/speed});
+      }
+    } else {
+      // Fade the whole gallery, including captions and focus marks, as one surface.
+      animate(".work-stage", [{scale:1,translate:"0 0",opacity:1},{scale:.72,translate:"0 45px",opacity:0}],
+        {duration:950,easing:"cubic-bezier(.4,0,.2,1)"});
+      animate(".hero-stage-title", [{translate:"0 -40px",opacity:0},{translate:"0 0",opacity:1}],
+        {duration:900,delay:150,easing:easeOut});
+      animate(".hero-bottom", [{translate:"0 15px",opacity:0},{translate:"0 0",opacity:1}],
+        {duration:650,delay:350,easing:easeOut});
+    }
+    await Promise.all(transition.animations.map(animation => animation.finished.catch(() => {})));
+    if (galleryTransition === transition) renderRoute();
   }
   window.transitionHeroToPortfolio = transitionHeroToPortfolio;
 
@@ -289,7 +231,17 @@
 
   // Central Section Navigation Router
   function navigateSection(hash, moveFocus = false) {
+    if (root.dataset.homeContact) {
+      if ((location.hash || "#top") !== hash) history.pushState(null, "", hash);
+      queuedFocus = moveFocus;
+      return;
+    }
     const currentScreen = document.documentElement.dataset.screen || "hero";
+    if (galleryTransition) {
+      const pending = galleryTransition.target === "hero" ? "#top" : "#work";
+      if (hash === pending || (hash === "#portfolio" && pending === "#work")) return;
+      cancelGalleryTransition();
+    }
 
     // Smooth transition from hero to work
     if (currentScreen === "hero" && (hash === "#work" || hash === "#portfolio")) {
@@ -329,7 +281,82 @@
   }
   window.navigateSection = navigateSection;
 
+  // The original routes use the portrait film directly between the room and the eye strip.
+  // Keep the current shot on screen while the next native media frame becomes available.
+  async function homeContact(forward, entryPose, moveFocus) {
+    const {speed,pullBack,overlap} = portfolioMotion.route;
+    const destination = location.hash || "#top";
+    const contact = document.querySelector(".contact-screen");
+    const hero = document.querySelector(".hero-screen");
+    const animations = [];
+    function animate(element, frames, seconds, delay = 0, easing = "ease") {
+      const animation = element.animate(frames,{duration:1000*seconds/speed, delay:1000*delay/speed,easing,fill:"both"});
+      animations.push(animation);
+      return animation.finished.catch(()=>{});
+    }
+    const ink = [{opacity:1,clipPath:"inset(0)"},{opacity:0,clipPath:"inset(0 0 100%)"}];
+    function titles(enter) {
+      const frames = enter ? [...ink].reverse() : ink;
+      return Promise.all([
+        ...[...hero.querySelectorAll(".title-word")].map((word,i)=>
+          animate(word, frames, enter ? 1 : .7, (enter ? .25 : 0) + i*.06)),
+        animate(hero.querySelector(".hero-scroll-prompt span"), frames, enter ? .6 : .4, enter ? .5 : 0),
+        animate(hero.querySelector(".hero-scroll-prompt svg"), enter ? [{opacity:0},{opacity:1}] : [{opacity:1},{opacity:0}], enter ? .4 : .25, enter ? .6 : 0)
+      ]);
+    }
+    function finishAnimations() {
+      if (reducedMotion.matches) animations.forEach(a=>a.finish());
+    }
+    const setStage = name => {root.dataset.contactStage=name;};
+    root.dataset.homeContact=forward?"in":"out";
+    hero.inert=contact.inert=true;
+    reducedMotion.addEventListener("change",finishAnimations);
+    try {
+      if (forward) {
+        setStage("pull");
+        const textDone=titles(false);
+        const plane=document.querySelector(".shot-plane");
+        await animate(plane,[{transform:entryPose},{transform:"none"}],pullBack-overlap*speed,0,"cubic-bezier(.3,0,.15,1)");
+        if (!reducedMotion.matches) {
+          setStage("film");
+          await Promise.all([body.contactFilm(true),textDone]);
+        }
+        if (!reducedMotion.matches) {
+          setStage("strip");
+          await eyes.filmFocus(false);
+        } else eyes.route(null,"contacts",null,true);
+        body.leaveFilm();
+      } else {
+        setStage("strip");
+        animate(contact.querySelector(".contact-card-wrap"),[{opacity:1},{opacity:0}],.5);
+        await eyes.filmFocus(true);
+        if (!reducedMotion.matches) {
+          setStage("film");
+          await body.contactFilm(false);
+        }
+        if (!reducedMotion.matches) {
+          setStage("restore");
+          body.restoreHome();
+          await titles(true);
+        }
+      }
+    } finally {
+      reducedMotion.removeEventListener("change",finishAnimations);
+      animations.forEach(a=>a.cancel());
+      hero.inert=contact.inert=false;
+      delete root.dataset.homeContact;
+      delete root.dataset.contactStage;
+      if ((location.hash || "#top") !== destination) {
+        renderRoute(queuedFocus);
+      } else if (moveFocus) {
+        (forward ? contact.querySelector("#contact-title, .channel-tab") : hero.querySelector("h1"))?.focus({preventScroll:true});
+      }
+      queuedFocus=false;
+    }
+  }
+
   function renderRoute(moveFocus = false, initial = false) {
+    if (root.dataset.homeContact) { queuedFocus=moveFocus; return; }
     routeVersion++;
     returning = false;
     mediaAnimation?.cancel();
@@ -360,8 +387,20 @@
       }
     }
 
+    const previousScreen = document.documentElement.dataset.screen;
+    const direct = !initial && !reducedMotion.matches && (
+      (previousScreen==="hero" && targetScreen==="contacts") ||
+      (previousScreen==="contacts" && targetScreen==="hero"));
+    const entryPose = direct ? getComputedStyle(document.querySelector(".shot-plane")).transform : null;
+    const aboutView = previousScreen === "about" ? eyes.aboutView() : null;
     document.documentElement.dataset.screen = targetScreen;
+    cancelGalleryTransition();
     const filmPending = body.route({ initial, revealAbout });
+    if (targetScreen==="contacts") {
+      document.querySelector(".contact-screen").style.setProperty("--contact-ink-lead",direct?".779167s":".904167s");
+    }
+    if (direct) homeContact(targetScreen==="contacts",entryPose,moveFocus);
+    else eyes.route(previousScreen, targetScreen, aboutView, initial);
 
     // Update nav active indicator
     const navHash = inProject ? "#work" : (targetScreen === "hero" ? "#top" : currentHash);
@@ -398,25 +437,25 @@
     const following = projectLinks[(index + 1) % projects.length];
     const details = project.querySelector(".project-details");
     const rawTitle = details.content.querySelector("h2")?.textContent || "Project";
-    const artClone = project.querySelector(".project-art").cloneNode(true);
-
-    // Build rich multi-screen showcase in the scrollable left media area
+    const cover = project.querySelector(".project-art img");
+    const media = [...project.querySelector(".project-media").content.querySelectorAll("img")];
+    if (!media.some(image => image.src === cover.src)) {
+      const first = cover.cloneNode();
+      first.alt = cover.parentElement.dataset.description;
+      media.unshift(first);
+    }
     casePreview.replaceChildren();
-    casePreview.appendChild(artClone);
-
-    // Additional mockups for rich vertical scrolling experience
-    const extraView = document.createElement("div");
-    extraView.className = "case-extra-screens";
-    extraView.style.cssText = "display: flex; flex-direction: column; gap: 2.5rem; margin-top: 2.5rem; width: 100%;";
-    
-    const screen2 = artClone.cloneNode(true);
-    screen2.style.filter = "contrast(1.05) brightness(0.96)";
-    const screen3 = artClone.cloneNode(true);
-    screen3.style.transform = "scale(0.97)";
-    
-    extraView.appendChild(screen2);
-    extraView.appendChild(screen3);
-    casePreview.appendChild(extraView);
+    for (const image of media) {
+      const link = document.createElement("a");
+      link.href = image.src;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.title = "Open full-size image";
+      link.append(image.cloneNode());
+      casePreview.append(link);
+    }
+    const firstPicture = casePreview.firstElementChild;
+    document.querySelector(".case-scroll-cue").hidden = media.length < 2;
 
     caseContent.replaceChildren(details.content.cloneNode(true));
     const titleEl = caseContent.querySelector("h2");
@@ -444,8 +483,8 @@
 
     if (!reducedMotion.matches) {
       if (entryRect && entryRect.width > 0) {
-        mediaAnimation = artClone.animate([
-          {transform:cardTransform(entryRect, artClone.getBoundingClientRect())}, {transform:"none"}
+        mediaAnimation = firstPicture.animate([
+          {transform:cardTransform(entryRect, firstPicture.getBoundingClientRect())}, {transform:"none"}
         ], {duration:caseTiming.morphMs / caseTiming.timelineSpeed, easing:"linear"});
       } else {
         mediaAnimation = casePreview.animate([{opacity:0, translate:"0 10%"},{opacity:1, translate:"0 0"}],
@@ -538,6 +577,7 @@
   }
 
   window.addEventListener("hashchange", () => {
+    if (root.dataset.homeContact) return;
     const newHash = location.hash || "#top";
     const currentScreen = document.documentElement.dataset.screen || "hero";
     if (currentScreen === "hero" && (newHash === "#work" || newHash === "#portfolio")) {

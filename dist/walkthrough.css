@@ -36,7 +36,7 @@ html[data-screen="case"] { --camera-bright: .65; --camera-blur: 4px; }
 .gallery-footer { top: 70.8%; width: max-content; margin: 0; pointer-events: none; }
 .gallery-footer button { pointer-events: auto; }
 .portfolio-bar button { min-height: 2.5rem; }
-.project-list[data-layout="strip"] { --card-width: 26.32vw; }
+.project-list[data-layout="strip"] { --card-width: min(32vw, 62svh); }
 .project-list .project-art, .project-list .project-button, .project-peek {
   border-radius: 0; border: 0; box-shadow: none;
 }
@@ -45,15 +45,6 @@ html[data-screen="case"] { --camera-bright: .65; --camera-blur: 4px; }
   top: var(--nav-height); background: rgb(31 19 12 / .8); border-radius: .2rem;
 }
 .work-stage:has([data-layout="grid"]) .gallery-footer { display: none; }
-.project-list[data-layout="grid"] .project-peek { display: block; }
-.project-list[data-layout="grid"] .project:is(:hover,:focus-within) .project-peek { transform: none; opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  .project[data-preview] .project-peek .project-art > :first-child,
-  .project:is(:hover,:focus-within) .project-peek .project-art > :first-child {
-    animation: preview-pan 3.2s ease-in-out infinite alternate;
-  }
-}
-@keyframes preview-pan { from { scale: 1; } to { scale: 1.12; } }
 /* The walkthrough shows a hand over interactive media and a native text caret. */
 .motion-cursor { display: none; }
 html[data-gallery-pointer="true"] .project-list[data-animated="true"] { cursor: grab; }
@@ -133,7 +124,7 @@ html[data-gallery-pointer="true"] .project-list[data-animated="true"] a { cursor
 }
 @media (max-width: 900px) {
   .site-header .masthead { width: calc(100% - 2rem); }
-  .project-list[data-layout="strip"] { --card-width: min(75vw, 66svh); }
+  .project-list[data-layout="strip"] { --card-width: min(84vw, 66svh); }
   .portfolio-bar { top: max(16%, calc(48% - 26vw - 3rem)); gap: .75rem; }
   .portfolio-bar .filters { gap: .55rem; }
   .gallery-footer { top: min(83%, calc(48% + 26vw + 1rem)); }
@@ -158,8 +149,8 @@ html[data-gallery-pointer="true"] .project-list[data-animated="true"] a { cursor
 @media (prefers-reduced-motion: no-preference) {
   html[data-screen="contacts"] .channel-tab,
   html[data-screen="contacts"] .contact-composer > * {
-    animation: contact-ink 1.3s cubic-bezier(.165,.84,.44,1) both;
-    animation-delay: calc(.8s + var(--ink-index,0) * .09s);
+    animation: contact-ink 1.083333s cubic-bezier(.165,.84,.44,1) both;
+    animation-delay: calc(var(--contact-ink-lead,.904167s) + var(--ink-index,0) * .075s);
   }
   html[data-screen="contacts"] .channel-tab:nth-child(2) { --ink-index: 1; }
   html[data-screen="contacts"] .channel-tab:nth-child(3) { --ink-index: 2; }
@@ -214,9 +205,7 @@ html[data-gallery-pointer="true"] .project-list[data-animated="true"] a { cursor
    little room lamp and its floor reflection supply the warm fill on the left. */
 .window-light {
   position: absolute; inset: 0; pointer-events: none;
-  background: url("./assets/sit-first.png") 50% 50% / cover no-repeat;
-  filter: sepia(.84) saturate(1.38) brightness(1.45);
-  mask-image: linear-gradient(100deg, #0005, transparent 48%, transparent 72%, #000 91%);
+  background: radial-gradient(ellipse at 0% 68%, #e6a9614d, transparent 36%);
   mix-blend-mode: screen; opacity: var(--room-reveal, 1);
 }
 .backdrop-vignette { background: radial-gradient(ellipse at 54% 42%, transparent 54%, rgb(22 10 5 / .44) 100%); }
@@ -248,7 +237,7 @@ html:is([data-screen="about"],[data-home-shot="moving"]) .about-sweep-panel {
 html[data-intro] .backdrop-img { opacity: var(--room-reveal, 0); }
 html[data-intro] .developing-subject {
   display: block; position: absolute; inset: 0; pointer-events: none;
-  background: url("./assets/sit-first.png") 50% 50% / cover no-repeat;
+  background: url("./assets/clavin-shot-home.png") 50% 50% / cover no-repeat;
   mask-image: radial-gradient(ellipse 21% 52% at 60% 52%, black 38%, transparent);
   opacity: calc(var(--portrait-color, 0) * (1 - var(--room-reveal, 0)));
 }
@@ -264,21 +253,17 @@ html[data-intro] .developing-subject {
   html[data-intro] .developing-subject { background-position: 60% 50%; mask-image: radial-gradient(ellipse at center, black 32%, transparent 78%); }
 }
 @media (min-aspect-ratio: 1/1) {
-  /* Reframe only the real window and its reflected light from the wide plate.
-     The center of the layer is transparent so the seated portrait stays intact. */
-  .window-light {
-    background: none; filter: none; mix-blend-mode: normal;
-    mask-image: linear-gradient(90deg, black 0 24%, transparent 39%);
-  }
+  /* Bound the reflected window to the upper wall. The floor gets light only. */
   .window-light::before {
-    content: ""; position: absolute; inset: 0;
-    background: url("./assets/sit-first.png") right center / auto 136% no-repeat;
-    transform: scaleX(-1);
-    filter: sepia(.83) saturate(.92) brightness(var(--window-gain, 1.8));
+    content: ""; position: absolute; top: 0; left: 0; width: 24%; height: 48%;
+    background: url("./assets/home-window.webp") center / cover no-repeat;
+    transform: scaleX(-1); filter: sepia(.83) saturate(.92) brightness(1.8);
+    mask-image: linear-gradient(to left, black 48%, transparent), linear-gradient(black 66%, transparent);
+    mask-composite: intersect;
   }
   .window-light::after {
-    background: linear-gradient(100deg, #ffcf83 0%, #b37a4499 28%, transparent 43%);
-    mix-blend-mode: soft-light;
+    background: radial-gradient(ellipse 28% 19% at 0% 89%, #ffe1ab80, transparent),
+                linear-gradient(110deg, #d3984759, transparent 38%);
   }
   .backdrop-portrait::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -376,3 +361,109 @@ html[data-shot-gallery] .hero-screen { visibility: hidden; }
   html[data-home-shot] .about-copy { padding-top: max(var(--nav-height), 3rem); }
   html[data-screen="about"] .masthead nav a { color: var(--ink); }
 }
+
+/* Home and Portfolio animate their contents. Hide the outgoing screen in the
+   same paint as the route commit, before releasing those animation effects. */
+html:is([data-screen="hero"],[data-screen="portfolio"]) :is(.hero-screen,.work-screen) {
+  transition: none;
+}
+.portfolio-room {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; pointer-events: none;
+}
+html:is(.transition-hero-portfolio,.transition-portfolio-hero) .portfolio-room {
+  transition: opacity .6s ease;
+}
+html[data-screen="portfolio"]:not(.transition-portfolio-hero) .portfolio-room,
+html.transition-hero-portfolio .portfolio-room { opacity: 1; }
+html.transition-portfolio-hero[data-screen="portfolio"] {
+  --camera-scale: 1; --camera-blur: 0px; --camera-bright: 1;
+}
+html[data-home-shot="home"]:not([data-intro]) .backdrop-portrait {
+  background: url("./assets/clavin-shot-home.png") center / cover no-repeat;
+}
+@media (max-width: 900px) {
+  .portfolio-room { object-position: 60% center; }
+  html[data-home-shot="home"]:not([data-intro]) .backdrop-portrait { background-position: 60% center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-room { transition: none; }
+}
+
+/* The full portrait is clipped in screen space into the scrollable eye strip. */
+.contact-screen .backdrop-eyes-layer {
+  position: relative; mask-image: none; overflow: visible; border: 0;
+  opacity: 1; visibility: visible; transform: none;
+}
+.contact-screen { align-content: start; padding-top: 6.40625vw; }
+.contact-screen .backdrop-eyes-layer { height: 12.5vw; }
+.eye-outline { position: absolute; pointer-events:none; border:1px solid rgb(36 29 23 / .20); color:var(--muted); }
+.eye-outline i { position:absolute; width:.83vw; height:.83vw; transform:translate(-50%,-50%); }
+.eye-outline i::before,.eye-outline i::after { content:""; position:absolute; background:currentColor; }
+.eye-outline i::before { left:0; right:0; top:50%; height:1px; }
+.eye-outline i::after { top:0; bottom:0; left:50%; width:1px; }
+.eye-outline i:nth-child(1) { left:0;top:0; }
+.eye-outline i:nth-child(2) { left:100%;top:0; }
+.eye-outline i:nth-child(3) { left:0;top:100%; }
+.eye-outline i:nth-child(4) { left:100%;top:100%; }
+@media (orientation:portrait),(max-width:767px) {
+  .contact-screen { --contact-unit:min(2.5641vw,1.18483svh); padding-top: max(calc(10.3 * var(--contact-unit)),env(safe-area-inset-top)); }
+  .contact-screen .backdrop-eyes-layer { height:calc(13 * var(--contact-unit)); }
+  .contact-screen :is(.backdrop-eyes-layer,.contact-card-wrap) { width:calc(100% - 4 * var(--contact-unit)); }
+  .eye-outline i { width:calc(1.6 * var(--contact-unit));height:calc(1.6 * var(--contact-unit)); }
+}
+.eye-stage {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100svh;
+  pointer-events: none; overflow: hidden;
+}
+.eye-photo,.eye-cloud { position: absolute; inset: 0; width: 100%; height: 100%; }
+.eye-photo { z-index: 1; overflow: hidden; }
+.eye-photo img { position: absolute; top: 0; left: 0; width: 640px; height: 360px; max-width: none; transform-origin: 0 0; }
+.eye-static .eye-photo { filter: grayscale(1); mix-blend-mode: multiply; opacity: .75 !important; }
+html[data-eye-focus] .contact-screen { visibility: visible; opacity: 1; transition: none; z-index: 2; }
+html[data-eye-focus] .about-screen { visibility: visible; opacity: var(--about-eye-ink,1); transition: none; z-index: 3; pointer-events: none; }
+html[data-eye-focus] .about-sweep-panel { background: transparent; transition: none; transform: none; }
+html[data-eye-focus] .about-panel-scroll::before,
+html[data-eye-focus] .about-portrait-vignette { visibility: hidden; }
+html[data-eye-focus="out"] .contact-card-wrap { opacity: 0; transition: opacity .25s ease; pointer-events:none; }
+
+/* Direct Contact routes share the full-frame portrait with the eye sculpture. */
+html[data-home-contact] .backdrop-portrait {
+  --camera-scale:1; --camera-x:0px; --camera-y:0px; --camera-bright:1; --camera-blur:0px;
+  opacity:1; transition:none;
+}
+html[data-home-contact][data-contact-stage] :is(.shot-film,.shot-landing) {
+  width:100%; height:100%; object-position:50% 50%;
+}
+@media (max-width:900px) {
+  html[data-home-contact][data-contact-stage] :is(.shot-film,.shot-landing) {
+    object-position:var(--shot-focus-x,60%) 50%;
+  }
+}
+html[data-home-contact][data-contact-stage] :is(.about-screen,.hero-screen,.contact-screen) {
+  visibility:hidden; opacity:0; pointer-events:none; transition:none;
+}
+html[data-home-contact]:is([data-contact-stage="pull"],[data-contact-stage="restore"]) .hero-screen,
+html[data-home-contact][data-contact-stage="strip"] .contact-screen {
+  visibility:visible; opacity:1;
+}
+html[data-home-contact]:not([data-contact-stage="strip"]) .masthead :is(a,.wordmark) { color:var(--light); }
+html[data-home-contact][data-contact-stage="strip"] .masthead :is(a,.wordmark) { color:var(--ink); }
+html[data-home-contact="in"]:not([data-contact-stage="strip"]) :is(.channel-tab,.contact-composer > *) {
+  animation:none; opacity:0;
+}
+
+.project-art > img { width:100%; height:100%; object-fit:cover; display:block; min-height:0; }
+.cover-booking-system > img, .cover-inset > img { object-position:50% 0; }
+.cover-campus360 { background:#f5effb; }
+.cover-campus360 > img { object-fit:contain; }
+.project-links { display:flex; flex-wrap:wrap; gap:.6rem 1.3rem; }
+.project-links a { color:inherit; text-decoration:underline; text-underline-offset:.24em; }
+.contact-profile { margin:1.5rem 0; color:var(--ink); }
+.case-media-content > a:first-child { margin-top:0; transform-origin:top left; }
+.case-media-content > a { display:block; margin:2rem auto 0; width:fit-content; max-width:100%; cursor:zoom-in; }
+.case-media-content > a img { display:block; max-width:100%; height:auto; }
+.case-media-content .checkout-detail { width:min(100%, 36rem); }
+
+.gallery-empty { position:absolute; inset:48% 0 auto; text-align:center; color:var(--light); margin:0; }
+.gallery-footer[hidden], .gallery-empty[hidden] { display:none; }

@@ -92,7 +92,8 @@ function createGalleryMotion({ list, projects, controls }) {
 
   function showPreview() {
     const rounded = Math.round(position);
-    const settled = !wheeling && !gesture?.active && Math.abs(velocity) < settings.previewVelocity &&
+    const settled = !wheeling && !gesture?.active && Math.abs(target - position) < settings.previewOffset &&
+      Math.abs(velocity) < settings.previewVelocity &&
       Math.abs(position - rounded) < settings.previewOffset;
     const active = settled ? items[indexOf(rounded)] : undefined;
     if (previewed === active) return;
@@ -224,11 +225,12 @@ function createGalleryMotion({ list, projects, controls }) {
 
   function refresh({ reset = false } = {}) {
     const strip = list.dataset.layout === "strip";
-    const enhanced = strip && !reduceMotion.matches;
     clearTimeout(settleTimer);
     wheeling = false;
     items = projects.filter((project) => !project.hidden);
 
+    const enhanced = strip && items.length > 0 && !reduceMotion.matches;
+    controls.hidden = !strip || items.length < 2;
     list.dataset.animated = String(enhanced);
     list.dataset.folding = String(!strip && !reduceMotion.matches);
     focusFrame.hidden = !enhanced;
@@ -265,7 +267,7 @@ function createGalleryMotion({ list, projects, controls }) {
 
   controls.addEventListener("click", (event) => {
     const control = event.target.closest("[data-step]");
-    if (!control || control.disabled) return;
+    if (!control || control.disabled || !items.length) return;
     const delta = Number(control.dataset.step);
     if (animated()) {
       goTo(Math.round(target) + delta);
@@ -565,60 +567,4 @@ function createMotionCursor() {
   window.addEventListener("hashchange", hide);
   enabled.addEventListener("change", hide);
   return { hide };
-}
-
-function createHeroTrail() {
-  const hero = document.querySelector(".hero-screen") || document.querySelector(".hero");
-  if (!hero) return;
-  const canvas = hero.querySelector(".hero-trail");
-  if (!canvas) return;
-  const context = canvas.getContext("2d");
-  const enabled = matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)");
-  if (!context) return;
-
-  const points = [];
-  const lifetime = 550;
-
-  function draw(now) {
-    const { width, height } = canvas;
-    context.clearRect(0, 0, width, height);
-    while (points.length && now - points[0].time >= lifetime) points.shift();
-    if (!points.length) {
-      canvas.hidden = true;
-      return;
-    }
-
-    for (let index = 1; index < points.length; index += 1) {
-      const point = points[index];
-      const previous = points[index - 1];
-      const amount = 1 - (now - point.time) / lifetime;
-      if (point.time - previous.time > 80) continue;
-      context.lineCap = "round";
-      context.lineWidth = 12 * amount;
-      context.strokeStyle = `rgba(2, 30, 33, ${amount * .42})`;
-      context.beginPath();
-      context.moveTo(previous.x, previous.y);
-      context.lineTo(point.x, point.y);
-      context.stroke();
-      context.fillStyle = `rgba(26, 18, 12, ${amount * .68})`;
-      for (const [x, y] of point.grain) context.fillRect(point.x + x, point.y + y, 1.2, 1.2);
-    }
-    motionFrames.request(draw, now);
-  }
-
-  hero.addEventListener("pointermove", (event) => {
-    if (!enabled.matches || event.pointerType !== "mouse" || hero.dataset.intro === "playing") return;
-    const rect = hero.getBoundingClientRect();
-    if (canvas.width !== Math.round(rect.width) || canvas.height !== Math.round(rect.height)) {
-      canvas.width = Math.round(rect.width);
-      canvas.height = Math.round(rect.height);
-      points.length = 0;
-    }
-    const grain = Array.from({ length: 8 }, () => [(Math.random() - .5) * 26, (Math.random() - .5) * 18]);
-    points.push({ x: event.clientX - rect.left, y: event.clientY - rect.top, time: performance.now(), grain });
-    if (points.length > 72) points.shift();
-    canvas.hidden = false;
-    motionFrames.request(draw);
-  }, { passive: true });
-  enabled.addEventListener("change", () => { points.length = 0; });
 }

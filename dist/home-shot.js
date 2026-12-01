@@ -11,6 +11,7 @@ function createHomeShot(root, panel, reduced) {
   let frame = root.dataset.screen === "about" ? shot.end : 0;
   let destination = frame;
   let reveal;
+  let filmDone;
   let entryMatrix;
   let entryStyle = "";
 
@@ -68,8 +69,7 @@ function createHomeShot(root, panel, reduced) {
     }
     if (entryMatrix) {
       const weight = 1-ratio(0,shot.push);
-      const m = entryMatrix;
-      plane.style.transform = frame === 0 ? entryStyle : `matrix(${1+(m.a-1)*weight},${m.b*weight},${m.c*weight},${1+(m.d-1)*weight},${m.e*weight},${m.f*weight})`;
+      plane.style.transform = frame === 0 ? entryStyle : fadeHomeMatrix(entryMatrix, weight);
     }
   }
 
@@ -81,6 +81,11 @@ function createHomeShot(root, panel, reduced) {
     root.toggleAttribute("data-shot-video", showFilm);
     if (destination || !entryMatrix) plane.style.removeProperty("transform");
     panel.inert = false;
+    if (filmDone) {
+      const done = filmDone;
+      filmDone = undefined;
+      done();
+    }
   }
 
   function holdEndpoint() {
@@ -128,9 +133,10 @@ function createHomeShot(root, panel, reduced) {
     }
   }
 
-  function route(screen, animate, revealAbout, pose) {
+  function route(screen, animate, revealAbout, pose, rate = 1) {
     const reversing = moving;
     stop();
+    video.playbackRate = rate;
     destination = screen === "about" ? shot.end : 0;
     reveal = screen === "about" && animate ? revealAbout : undefined;
     if (!animate || reduced.matches || !video.requestVideoFrameCallback || frame === destination) {
@@ -176,6 +182,14 @@ function createHomeShot(root, panel, reduced) {
     panel.inert = false;
     plane.style.removeProperty("transform");
   }
+  function contactFilm(forward) {
+    frame = forward ? 0 : shot.end;
+    root.removeAttribute("data-shot-video");
+    return new Promise(resolve => {
+      filmDone = resolve;
+      route(forward ? "about" : "hero", true, undefined, null, portfolioMotion.route.filmRate);
+    });
+  }
   video.addEventListener("error", () => { if (moving) settle(); });
   video.addEventListener("ended", () => { if (moving) holdEndpoint(); });
   video.addEventListener("waiting", () => {
@@ -187,5 +201,5 @@ function createHomeShot(root, panel, reduced) {
   reduced.addEventListener("change", () => { if (moving && reduced.matches) settle(); });
   window.addEventListener("keydown", e => { if (moving && e.key === "Escape") settle(); });
   document.addEventListener("visibilitychange", () => { if (moving && document.hidden) settle(); });
-  return {route, leave, get moving() { return moving; }};
+  return {route, leave, contactFilm, get moving() { return moving; }};
 }

@@ -43,18 +43,25 @@ function setBodyPose(node, [x, y, roll, scale]) {
   node.style.transform = `translate3d(${100 * x / reviewWidth}vw, ${100 * y / reviewHeight}vh, 0) rotate(${roll}deg) scale(${scale})`;
 }
 
+// Preserve the projective part of the pointer pose across both route handoffs.
+function fadeHomeMatrix(matrix, weight) {
+  const identity = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
+  const values = matrix.toFloat64Array().map((v,i) => identity[i] + (v-identity[i])*weight);
+  return `matrix3d(${values.join(",")})`;
+}
+
 function createBodyMotion() {
   const root = document.documentElement;
   const homeImage = document.querySelector(".backdrop-img");
   const about = document.querySelector(".about-screen");
   const aboutPanel = about.querySelector(".about-sweep-panel");
-  const eyeCrop = document.querySelector(".backdrop-eyes-layer");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const pointer = matchMedia("(pointer: fine) and (hover: hover)");
   const settings = portfolioMotion.body;
-  const neutral = [0, 0, 0, 1];
   const aim = [0, 0];
   const look = [0, 0];
+  const pointerPosition = [0, 0];
+  let homeRestoreStart;
   let heldLook = [0, 0];
   let screen = root.dataset.screen;
   let change;
@@ -79,12 +86,12 @@ function createBodyMotion() {
 
   function clear() {
     change = undefined;
+    homeRestoreStart = undefined;
     root.classList.remove("transition-hero-about", "is-transitioning");
     delete root.dataset.galleryFlight;
     motionFrames.cancel(update);
     plane.style.removeProperty("transform");
     if (aboutPanel) aboutPanel.inert = false;
-    if (eyeCrop) eyeCrop.style.removeProperty("transform");
   }
 
   function update(now, elapsed) {
@@ -93,7 +100,7 @@ function createBodyMotion() {
       return;
     }
     if (!change && screen === "hero" && !shot.moving) {
-      const follow = motionFollow(portfolioMotion.pointer.followAt60Hz, elapsed);
+      const follow = motionFollow(settings.home.followAt60Hz, elapsed);
       let moving = false;
       for (let i = 0; i < look.length; i += 1) {
         const difference = aim[i] - look[i];
@@ -103,8 +110,23 @@ function createBodyMotion() {
           moving = true;
         }
       }
-      const { x, y, roll, zoom } = settings.home;
-      setBodyPose(plane, [-x * look[0], y * look[1], roll * look[0], 1 + zoom * Math.abs(look[1])]);
+      const {limit, fov, relief} = settings.home;
+      let strength = 1;
+      if (homeRestoreStart !== undefined) {
+        const timing = portfolioMotion.route;
+        const t = motionClamp((now-homeRestoreStart)*timing.speed/(1000*timing.pullBack*1.4),0,1);
+        strength = t<.5 ? 4*t*t*t : 1-4*(1-t)**3;
+        if (t===1) homeRestoreStart=undefined;
+        else moving=true;
+      }
+      const yaw = look[0] * limit * strength, pitch = look[1] * limit * strength;
+      const radians = Math.PI/180;
+      const distance = plane.clientHeight / (2*Math.tan(fov*radians/2));
+      const dx = -Math.sin(yaw*radians)*relief*plane.clientHeight/2;
+      const dy = Math.sin(pitch*radians)*relief*plane.clientHeight/2;
+      // Orbit at a fixed focal length. The stationary photo fills the narrow
+      // edges uncovered by projection while the face keeps its apparent size.
+      plane.style.transform = `perspective(${distance}px) translate3d(${dx}px,${dy}px,0) rotateX(${pitch}deg) rotateY(${-yaw}deg)`;
       if (moving) motionFrames.request(update, now);
       return;
     }
@@ -115,16 +137,10 @@ function createBodyMotion() {
     if (change.kind === "recede") {
       const pose = motionCurve(settings.recede, local);
       const weight = 1 - motionClamp(local / settings.recede.at(-1)[0], 0, 1);
-      setBodyPose(plane, pose.map((value, index) => value + (change.from[index] - neutral[index]) * weight));
+      setBodyPose(plane, pose);
+      if (change.from && weight) plane.style.transform += " " + fadeHomeMatrix(change.from, weight);
       if (local >= settings.recede.at(-1)[0]) return;
-    } else if (change.kind === "contact") {
-      const limit = settings.contactCrop.at(-1);
-      const pose = motionCurve(settings.contactCrop, local);
-      setBodyPose(eyeCrop, [pose[0] - limit[1], pose[1] - limit[2], pose[2] - limit[3], pose[3] / limit[4]]);
-      if (local >= limit[0]) {
-        clear();
-        return;
-      }
+
     }
     motionFrames.request(update, now);
   }
@@ -137,18 +153,24 @@ function createBodyMotion() {
 
   function recede() {
     if (reduced.matches) return;
-    const { x, y, roll, zoom } = settings.home;
+    const matrix = getComputedStyle(plane).transform;
     change = {
       kind: "recede",
       start: performance.now(),
-      from: [-x * look[0], y * look[1], roll * look[0], 1 + zoom * Math.abs(look[1])]
+      from: matrix === "none" ? null : new DOMMatrix(matrix)
     };
     motionFrames.request(update);
   }
 
   function route({ initial, revealAbout }) {
     const next = root.dataset.screen;
-    if (!initial && next === screen) return shot.moving;
+    if (!initial && next === screen) {
+      if (next === "hero" && change?.kind === "recede") {
+        clear();
+        motionFrames.request(update);
+      }
+      return shot.moving;
+    }
     const previous = screen;
     screen = next;
     // Keep the live pointer pose through the first presented Home frame.
@@ -174,10 +196,7 @@ function createBodyMotion() {
     }
     shot.leave();
     heldLook = [0, 0];
-    if (!initial && !reduced.matches && next === "contacts" && previous === "about") {
-      change = {kind:"contact", start:performance.now()};
-      motionFrames.request(update);
-    }
+
     return false;
   }
 
@@ -186,12 +205,15 @@ function createBodyMotion() {
   }
 
   window.addEventListener("pointermove", (event) => {
-    if (!pointer.matches || event.pointerType !== "mouse" || reduced.matches || screen !== "hero" || root.dataset.intro || change || shot.moving) return;
-    aim[0] = motionClamp(2 * event.clientX / innerWidth - 1, -1, 1);
-    aim[1] = motionClamp(1 - 2 * event.clientY / innerHeight, -1, 1);
+    if (!pointer.matches || event.pointerType !== "mouse" || reduced.matches) return;
+    pointerPosition[0] = motionClamp(2 * event.clientX / innerWidth - 1, -1, 1);
+    pointerPosition[1] = motionClamp(1 - 2 * event.clientY / innerHeight, -1, 1);
+    if (screen !== "hero" || root.dataset.intro || (root.dataset.homeContact && root.dataset.contactStage!=="restore") || change || shot.moving) return;
+    [aim[0],aim[1]]=pointerPosition;
     motionFrames.request(update);
   }, { passive: true });
   function center() {
+    pointerPosition.fill(0);
     if (screen !== "hero" || change || shot.moving) return;
     aim.fill(0);
     motionFrames.request(update);
@@ -205,7 +227,12 @@ function createBodyMotion() {
     resetAim();
   });
   measureOrigins();
-  return { recede, route, aboutScroll };
+  function restoreHome() {
+    homeRestoreStart=performance.now();
+    for (let i=0;i<2;i++) aim[i]=look[i]=pointerPosition[i];
+    motionFrames.request(update);
+  }
+  return { recede, route, aboutScroll, restoreHome, contactFilm:shot.contactFilm, leaveFilm:shot.leave };
 }
 
 function createPanelScroll({
