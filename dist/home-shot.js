@@ -83,6 +83,12 @@ function createHomeShot(root, panel, reduced) {
     panel.inert = false;
   }
 
+  function holdEndpoint() {
+    const endpoint = destination === shot.end ? shot.end : 2*shot.end;
+    settle(true);
+    video.currentTime = (endpoint + .25)/fps;
+  }
+
   async function run(id) {
     try {
       await warm();
@@ -112,10 +118,7 @@ function createHomeShot(root, panel, reduced) {
         const n = Math.round(meta.mediaTime*fps);
         paint(forward ? n : 2*shot.end-n);
         if ((forward && n >= shot.end) || (!forward && n >= 2*shot.end)) {
-          // Keep the endpoint's exact frame visible during the pause.
-          const endpoint = forward ? shot.end : 2*shot.end;
-          settle(true);
-          video.currentTime = (endpoint + .25)/fps;
+          holdEndpoint();
         } else callback = video.requestVideoFrameCallback(present);
       }
       callback = video.requestVideoFrameCallback(present);
@@ -174,7 +177,7 @@ function createHomeShot(root, panel, reduced) {
     plane.style.removeProperty("transform");
   }
   video.addEventListener("error", () => { if (moving) settle(); });
-  video.addEventListener("ended", () => { if (moving) settle(destination === 0); });
+  video.addEventListener("ended", () => { if (moving) holdEndpoint(); });
   video.addEventListener("waiting", () => {
     const id = version, time = video.currentTime;
     setTimeout(() => {

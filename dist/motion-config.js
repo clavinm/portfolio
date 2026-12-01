@@ -54,8 +54,8 @@ const portfolioMotion = Object.freeze({
       panel: 312-132, panelEnd: 348-132,
       // Horizontal eye midpoint in the delivered 1920px film, as a percentage.
       // Frame zero also shares the Home still's 60% narrow-screen alignment.
-      eyeCenter: [[0,60],[48,58.54],[96,57.84],[120,54.43],[144,52.58],
-        [156,52.01],[180,50.89],[204,50.12],[216,50]] }),
+      eyeCenter: [[0,60],[24,59.03],[48,58.6],[60,58.94],[72,58.53],[84,58.61],[96,57.79],
+        [120,54.39],[144,52.5],[156,51.97],[180,50.8],[204,50.05],[216,50]] }),
     aboutFilm: Object.freeze({
       // CFR60 test.mov: work exit f2568–2584, paper starts f2696.
       playbackRate: 1,
