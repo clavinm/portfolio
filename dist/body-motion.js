@@ -353,7 +353,7 @@ function attachPanelScrolling(body) {
   const grid = document.querySelector(".project-list");
   createPanelScroll({
     element: about, active: on("about"), follow: settings.aboutFollow, spring: () => narrow.matches,
-    dragAllowed: () => narrow.matches, onScroll: body.aboutScroll,
+    onScroll: body.aboutScroll,
     snapPx: settings.snapPx, snapSpeed: settings.aboutSnapSpeed, linePx: settings.panelLinePx
   });
   createPanelScroll({

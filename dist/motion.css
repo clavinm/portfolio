@@ -616,6 +616,16 @@ html.is-transitioning * {
 
 .gallery-viewport[data-surface="true"] .project-list { z-index: 2; }
 
+/* The canvas renders the side cards. Its DOM overlay can retain opacity
+   from the fallback strip's initial positions when the textures load. */
+.gallery-viewport[data-surface="true"] .project-list[data-layout="strip"] .project,
+.project-list[data-layout="strip"] .project[data-preview="true"] {
+  opacity: 1;
+}
+.gallery-viewport[data-surface="true"] .project-button::after {
+  display: none;
+}
+
 .project-peek {
   display: none;
   position: absolute;
@@ -1419,9 +1429,6 @@ html[data-screen="case"] .case-side-panel {
 
 @media (prefers-reduced-motion: no-preference) {
   .case-media-stage { touch-action: pan-x pinch-zoom; }
-  @media (max-width: 900px) {
-    .about-panel-scroll { touch-action: pan-x pinch-zoom; }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

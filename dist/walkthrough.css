@@ -467,3 +467,17 @@ html[data-home-contact="in"]:not([data-contact-stage="strip"]) :is(.channel-tab,
 
 .gallery-empty { position:absolute; inset:48% 0 auto; text-align:center; color:var(--light); margin:0; }
 .gallery-footer[hidden], .gallery-empty[hidden] { display:none; }
+
+@media (pointer: coarse) {
+  html { overscroll-behavior-y: none; }
+  .gallery-hint {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    margin: .65rem 0 0;
+    font-size: .75rem;
+    color: #eee;
+    text-shadow: 0 1px 4px #171410;
+  }
+}

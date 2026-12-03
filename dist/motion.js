@@ -235,8 +235,10 @@ function createGalleryMotion({ list, projects, controls }) {
     list.dataset.folding = String(!strip && !reduceMotion.matches);
     focusFrame.hidden = !enhanced;
     caption.hidden = !enhanced;
-    hint.hidden = !enhanced || items.length < 2;
-    hint.textContent = touchPointer.matches ? "Swipe to browse" : "Scroll or drag to browse";
+    hint.hidden = !strip || !items.length || (!touchPointer.matches && (!enhanced || items.length < 2));
+    hint.textContent = touchPointer.matches
+      ? (items.length > 1 ? "Swipe sideways for projects · Swipe up for About" : "Swipe up for About")
+      : "Scroll or drag to browse";
     indexLabel.hidden = !enhanced || items.length < 2;
 
     if (reset) list.scrollTo({ left: 0, behavior: "instant" });
@@ -338,43 +340,51 @@ function createGalleryMotion({ list, projects, controls }) {
     applyWheel(delta * unit);
   }, { passive: false });
 
-  // Touch swipe support for smooth mobile gestures between Hero and Portfolio
-  let heroTouchStartY = 0;
-  let heroTouchStartX = 0;
-  let heroTouchStartTime = 0;
+  // A swipe belongs to the current panel until it starts at a scroll boundary.
+  const sectionHashes = { hero: "#top", portfolio: "#work", about: "#about", contacts: "#contact" };
+  const sectionOrder = Object.keys(sectionHashes);
+  const root = document.documentElement;
+  const sectionPanels = {
+    about: document.querySelector(".about-panel-scroll"),
+    contacts: document.querySelector(".contact-screen")
+  };
+  let sectionTouch;
 
   window.addEventListener("touchstart", (event) => {
-    if (event.touches.length !== 1) return;
-    heroTouchStartY = event.touches[0].clientY;
-    heroTouchStartX = event.touches[0].clientX;
-    heroTouchStartTime = performance.now();
+    sectionTouch = null;
+    const screen = root.dataset.screen;
+    if (!sectionOrder.includes(screen) || event.touches.length !== 1 ||
+        root.classList.contains("is-transitioning") || root.dataset.homeContact ||
+        (window.visualViewport?.scale ?? 1) > 1 ||
+        event.target.closest("input, textarea, select, [contenteditable=true]")) return;
+
+    const panel = screen === "portfolio" && list.dataset.layout === "grid" ? list : sectionPanels[screen];
+    const touch = event.touches[0];
+    sectionTouch = {
+      screen, id: touch.identifier, x: touch.clientX, y: touch.clientY,
+      atTop: !panel || panel.scrollTop <= 2,
+      atBottom: !panel || panel.scrollHeight - panel.clientHeight - panel.scrollTop <= 2
+    };
   }, { passive: true });
 
+  window.addEventListener("touchcancel", () => { sectionTouch = null; }, { passive: true });
+
   window.addEventListener("touchend", (event) => {
-    if (!heroTouchStartY || event.changedTouches.length !== 1) return;
-    const diffY = event.changedTouches[0].clientY - heroTouchStartY;
-    const diffX = event.changedTouches[0].clientX - heroTouchStartX;
-    const duration = performance.now() - heroTouchStartTime;
-    heroTouchStartY = 0;
+    const start = sectionTouch;
+    sectionTouch = null;
+    if (!start || event.touches.length || root.dataset.screen !== start.screen ||
+        root.classList.contains("is-transitioning")) return;
 
-    if (duration > 650) return;
-    if (Math.abs(diffY) < 35 || Math.abs(diffY) < Math.abs(diffX) * 1.4) return;
+    const touch = event.changedTouches[0];
+    if (touch.identifier !== start.id) return;
+    const dy = touch.clientY - start.y;
+    const dx = touch.clientX - start.x;
+    if (Math.abs(dy) < 40 || Math.abs(dy) < Math.abs(dx) * 1.4) return;
+    const forward = dy < 0;
+    if (forward ? !start.atBottom : !start.atTop) return;
 
-    const screen = document.documentElement.dataset.screen;
-    if (document.documentElement.classList.contains("is-transitioning")) return;
-
-    // Swipe up on hero -> smooth zoom into portfolio
-    if (screen === "hero" && diffY < -35) {
-      if (typeof window.transitionHeroToPortfolio === "function") {
-        window.transitionHeroToPortfolio(true);
-      }
-    }
-    // Swipe down on portfolio at card 0 -> smooth zoom back to hero
-    else if (screen === "portfolio" && diffY > 35 && target <= 0.05) {
-      if (typeof window.transitionHeroToPortfolio === "function") {
-        window.transitionHeroToPortfolio(false);
-      }
-    }
+    const next = sectionOrder[sectionOrder.indexOf(start.screen) + (forward ? 1 : -1)];
+    if (next) window.navigateSection(sectionHashes[next]);
   }, { passive: true });
 
   // Keyboard navigation between Hero and Portfolio
