@@ -89,12 +89,57 @@ html[data-gallery-pointer="true"] .project-list[data-animated="true"] a { cursor
   padding: 0; background: transparent; backdrop-filter: none; border: 0; box-shadow: none;
   color: var(--ink); --soft: var(--muted); --light: var(--ink);
 }
-.contact-channels { justify-content: space-between; margin-block: .25rem 10svh; gap: .55rem; border: 0; }
+.contact-channels {
+  justify-content: center; gap: clamp(2.8rem, 6vw, 6rem); margin-block: .6rem clamp(1rem, 4svh, 3.5rem);
+  border: 0; overflow: visible; padding-bottom: .5rem;
+}
 .channel-tab, .channel-tab.is-active, .channel-tab:hover {
   color: var(--plum); font-size: clamp(1.05rem, 2.5vw, 3rem); letter-spacing: -.06em;
   border: 0; background: transparent; padding: .2rem 0;
 }
-.channel-tab:is(:focus-visible,:hover), .channel-tab.is-active { text-decoration: underline; text-underline-offset: .2em; }
+.channel-tab { position: relative; min-height: 2.75rem; }
+.channel-tab::after {
+  content: ""; position: absolute; inset: auto 0 0; height: .08em;
+  background: currentColor; transform: scaleX(0); transition: transform .2s ease;
+}
+.channel-tab:is(:hover,:focus-visible,.is-active)::after { transform: scaleX(1); }
+.contact-screen :focus-visible { outline-color: var(--plum); }
+.contact-composer { color-scheme: light; gap: .9rem; }
+.composer-field, .composer-field input, .message-field textarea { min-width: 0; }
+.composer-field input:autofill {
+  -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 100px var(--paper);
+}
+.contact-composer .contact-status, .composer-disclaimer, .recording-preview p {
+  font-size: .9rem; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere;
+}
+.composer-disclaimer, .contact-status { text-align: center; }
+.contact-draft { justify-content: center; scroll-margin-block: 1.5rem; }
+.contact-composer .contact-draft, .recording-preview {
+  display: flex; flex-wrap: wrap; gap: .75rem 1.4rem; align-items: center;
+}
+.contact-draft :is(a,button), .recording-preview :is(a,button) {
+  padding: .3rem 0; font-weight: 600; color: var(--plum);
+  text-decoration: underline; text-underline-offset: .2rem;
+}
+.contact-draft textarea {
+  width: 100%; padding: .75rem; background: transparent; border: 1px solid var(--line);
+  color: var(--ink); font: inherit; resize: vertical;
+}
+.message-field textarea { resize: vertical; }
+.message-field .media-btn:hover { color: var(--plum); background: rgb(163 48 29 / .08); }
+.message-field:focus-within, .message-field textarea:focus { border-color: var(--plum); box-shadow: none; }
+.contact-composer .button-contact-submit:disabled { cursor: wait; opacity: .6; }
+@media (max-width: 900px) {
+  .channel-tab, .channel-tab.is-active, .channel-tab:hover { font-size: clamp(1.55rem, 6.5vw, 2rem); }
+  .contact-channels { margin-block: .6rem 1.1rem; }
+  .contact-composer .composer-grid { gap: .9rem; }
+  .composer-field input { padding-inline: 0; min-height: 2.55rem; }
+  .message-field .media-btn { flex: 1; justify-content: center; }
+  .contact-composer .composer-submit-row { margin-top: 0; padding: 0; gap: .7rem; }
+  html[data-screen="contacts"] .site-header {
+    background: linear-gradient(var(--paper) 70%, transparent);
+  }
+}
 .composer-field :is(input,textarea), .media-btn, .recording-preview {
   color: var(--ink); background: transparent; border: 1px solid var(--line); box-shadow: none; border-radius: 0;
 }
@@ -148,7 +193,7 @@ html[data-gallery-pointer="true"] .project-list[data-animated="true"] a { cursor
 }
 @media (prefers-reduced-motion: no-preference) {
   html[data-screen="contacts"] .channel-tab,
-  html[data-screen="contacts"] .contact-composer > * {
+  html[data-screen="contacts"] .contact-composer > :is(.composer-grid,.message-field,.media-hint,.composer-submit-row) {
     animation: contact-ink 1.083333s cubic-bezier(.165,.84,.44,1) both;
     animation-delay: calc(var(--contact-ink-lead,.904167s) + var(--ink-index,0) * .075s);
   }
@@ -192,7 +237,7 @@ html[data-gallery-pointer="true"] .project-list[data-animated="true"] a { cursor
   .composer-grid .composer-field input { min-height: 0; padding: .35em 0; border: 0; }
   .composer-grid .composer-field:focus-within { outline: 1px solid var(--muted); }
   .message-field { padding: 1.6vw 1.2vw .5vw; border: 1px solid var(--line); }
-  .message-field label { max-width: 60%; }
+  .message-field label { max-width: calc(100% - 11rem); }
   .message-field textarea { min-height: 11.5svh; padding: .5em 0; border: none; }
   .message-field textarea::placeholder { color: transparent; }
   .message-field { position: relative; }
@@ -459,7 +504,7 @@ html[data-home-contact="in"]:not([data-contact-stage="strip"]) :is(.channel-tab,
 .cover-campus360 > img { object-fit:contain; }
 .project-links { display:flex; flex-wrap:wrap; gap:.6rem 1.3rem; }
 .project-links a { color:inherit; text-decoration:underline; text-underline-offset:.24em; }
-.contact-profile { margin:1.5rem 0; color:var(--ink); }
+
 .case-media-content > a:first-child { margin-top:0; transform-origin:top left; }
 .case-media-content > a { display:block; margin:2rem auto 0; width:fit-content; max-width:100%; cursor:zoom-in; }
 .case-media-content > a img { display:block; max-width:100%; height:auto; }

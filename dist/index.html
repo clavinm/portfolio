@@ -19,7 +19,7 @@
   </script>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./motion.css">
-  <link rel="stylesheet" href="./walkthrough.css">
+  <link rel="stylesheet" href="./walkthrough.css?v=contact-1">
   <script src="./motion-config.js" defer></script>
   <script src="./assets/project-textures.js" defer></script>
   <script src="./assets/three-r186.js" defer></script>
@@ -33,7 +33,7 @@
   <script src="./assets/intro-relief.js" defer></script>
   <script src="./intro.js" defer></script>
   <script src="./sections.js" defer></script>
-  <script src="./contact.js" defer></script>
+  <script src="./contact.js?v=contact-1" defer></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -437,15 +437,12 @@
       </div>
       <div class="eye-outline" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="contact-card-wrap shell">
-        <!-- Social channel selector tabs as in reference -->
-        <div class="contact-channels" role="tablist" aria-label="Contact channels">
-          <button type="button" class="channel-tab is-active" data-channel="telegram" role="tab" aria-selected="true">Telegram</button>
-          <button type="button" class="channel-tab" data-channel="instagram" role="tab" aria-selected="false">Instagram</button>
-          <button type="button" class="channel-tab" data-channel="linkedin" role="tab" aria-selected="false">LinkedIn</button>
-          <button type="button" class="channel-tab" data-channel="email" role="tab" aria-selected="false">Email</button>
+        <div class="contact-channels" role="group" aria-label="Choose how to get in touch">
+          <button type="button" class="channel-tab is-active" data-channel="email" aria-pressed="true" aria-controls="contact-form">Email</button>
+          <button type="button" class="channel-tab" data-channel="linkedin" data-profile="https://www.linkedin.com/in/clavin28" aria-pressed="false" aria-controls="contact-form">LinkedIn</button>
         </div>
 
-        <form class="contact-composer" id="contact-form" aria-label="Send a message">
+        <form class="contact-composer" id="contact-form" aria-label="Get in touch" action="mailto:clavimoras@gmail.com" method="post" enctype="text/plain">
           <div class="composer-grid">
             <div class="composer-field">
               <label for="contact-name">Name</label>
@@ -453,33 +450,32 @@
             </div>
             <div class="composer-field">
               <label for="contact-reply">Reply to</label>
-              <div class="reply-input-wrap">
-                <input id="contact-reply" name="reply" autocomplete="off" maxlength="180" placeholder="@telegram" required>
-                <div class="rotating-placeholder" aria-hidden="true"></div>
-              </div>
+              <input id="contact-reply" name="reply" type="email" autocomplete="email" maxlength="180" placeholder="Your email" required>
             </div>
           </div>
 
           <div class="composer-field message-field">
             <label for="contact-message">Tell me about your project</label>
-            <textarea id="contact-message" name="message" rows="3" maxlength="4000" placeholder="Write it, or tap Voice or Video to say it"></textarea>
+            <textarea id="contact-message" name="message" rows="3" maxlength="4000" placeholder="What would you like to build?" required></textarea>
             <div class="media-buttons" role="group" aria-label="Media message options">
               <button type="button" class="media-btn" data-record="voice"><span class="rec-icon rec-voice"></span>Voice</button>
               <button type="button" class="media-btn" data-record="video"><span class="rec-icon rec-video"></span>Video</button>
               <button type="button" class="media-btn btn-stop" data-stop hidden>Stop recording</button>
             </div>
           </div>
-          <span class="media-hint">Write it, or tap Voice or Video to say it</span>
-
+          <span class="media-hint">Write a message or record a voice or video note.</span>
           <div class="recording-preview" hidden></div>
-          <p class="contact-status" role="status"></p>
-
           <div class="composer-submit-row">
-            <button class="button button-contact-submit" type="submit">Get in touch</button>
-            <span class="composer-disclaimer">By sending, you connect directly with Clavin Moras</span>
+            <button class="button button-contact-submit" type="submit" aria-describedby="contact-action">Get in touch</button>
+            <span class="composer-disclaimer" id="contact-action">Review and send your draft in your email app.</span>
+          </div>
+          <p class="contact-status" role="status" aria-live="polite"></p>
+          <div class="contact-draft" hidden>
+            <textarea readonly rows="5" aria-label="Your prepared message" hidden></textarea>
+            <button type="button" data-copy>Copy message</button>
+            <a data-open rel="noopener noreferrer">Open draft</a>
           </div>
         </form>
-        <p class="project-links contact-profile"><a href="https://github.com/clavinm" target="_blank" rel="noopener noreferrer">GitHub @clavinm <span aria-hidden="true">↗</span></a></p>
       </div>
     </section>
 

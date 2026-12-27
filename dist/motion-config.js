@@ -125,7 +125,7 @@ const portfolioMotion = Object.freeze({
   grid: Object.freeze({ followRate: 7, entryMs: 450, entryStaggerMs: 130, shade: .55 }),
   case: Object.freeze({ timelineSpeed: 1.2, panelMs: 1100, morphMs: 1300 }),
   about: Object.freeze({ sweepMs: 1400, counterMs: 2200 }),
-  contact: Object.freeze({ revealMs: 1300, replyExampleMs: 2600 }),
+  contact: Object.freeze({ revealMs: 1300 }),
   // Saved main-Cm-r6kin.js:5049, mm, F, he and R.
   route: Object.freeze({ speed: 1.2, cutMs: 300, flyThroughMs: 1100,
     filmRate: 1.3, pullBack: .8, overlap: .08, eyeExitLeadMs: 80 })
