@@ -16,7 +16,7 @@
   const caseIndexTag = document.querySelector("#case-index-tag");
 
   const navigation = [...document.querySelectorAll(".site-header nav a")];
-  const pageTitle = "Clavin Moras | Software Developer";
+  const pageTitle = document.title;
   const projectLinks = projects.map((project) => project.querySelector(".project-button"));
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -128,11 +128,12 @@
       const view = button.dataset.view;
       setPressed(layouts, button);
       const viewport = list.parentElement;
+      projects.forEach(project => project.getAnimations().forEach(animation => animation.cancel()));
       viewport.getAnimations().forEach(animation => animation.cancel());
       if (list.dataset.layout === view) return;
       if (!reducedMotion.matches) {
-        const departure = viewport.animate([{opacity:1, scale:1}, {opacity:0, scale:.85}], {
-          duration:450, easing:"cubic-bezier(.55,0,1,.45)", fill:"both"
+        const departure = viewport.animate([{opacity:1, scale:1}, {opacity:0, scale:.97}], {
+          duration:175, easing:"cubic-bezier(.55,0,1,.45)", fill:"both"
         });
         await departure.finished.catch(() => {});
         departure.cancel();
@@ -141,10 +142,10 @@
       list.dataset.layout = view;
       gallery.refresh({reset:true});
       if (reducedMotion.matches) return;
-      viewport.animate([{opacity:0},{opacity:1}], {duration:1600, easing:"linear"});
+      viewport.animate([{opacity:0},{opacity:1}], {duration:290, easing:"ease-out"});
       if (view === "grid") {
         projects.filter(project => !project.hidden).forEach((project,index) => {
-          project.animate([{translate:"0 45%", opacity:0}, {translate:"0 0",opacity:1}], {
+          project.animate([{translate:"0 1rem", opacity:0}, {translate:"0 0",opacity:1}], {
             duration:portfolioMotion.grid.entryMs,
             delay:Math.floor(index/2)*portfolioMotion.grid.entryStaggerMs, fill:"backwards"
           });
@@ -434,7 +435,10 @@
     cursor.hide();
     caseScreen.hidden = false;
 
-    const following = projectLinks[(index + 1) % projects.length];
+    const visibleLinks = project.hidden ? projectLinks : projectLinks.filter((link, i) => !projects[i].hidden);
+    const caseIndex = visibleLinks.indexOf(projectLinks[index]);
+    const following = visibleLinks[(caseIndex + 1) % visibleLinks.length];
+    nextProject.closest(".panel-footer").hidden = visibleLinks.length < 2;
     const details = project.querySelector(".project-details");
     const rawTitle = details.content.querySelector("h2")?.textContent || "Project";
     const cover = project.querySelector(".project-art img");
@@ -458,6 +462,7 @@
     document.querySelector(".case-scroll-cue").hidden = media.length < 2;
 
     caseContent.replaceChildren(details.content.cloneNode(true));
+    caseSide.scrollTop = 0;
     const titleEl = caseContent.querySelector("h2");
 
     nextProject.href = following.hash;
@@ -467,7 +472,7 @@
     }
 
     if (caseIndexTag) {
-      caseIndexTag.textContent = `0${index + 1} / 0${projects.length}`;
+      caseIndexTag.textContent = [caseIndex + 1, visibleLinks.length].map(n => String(n).padStart(2, "0")).join(" / ");
     }
 
     document.title = `${rawTitle} | Clavin Moras`;
@@ -566,6 +571,12 @@
       renderRoute(true);
     });
   }
+
+  document.querySelector(".gallery-caption").addEventListener("click", event => {
+    if (!isUnmodifiedClick(event)) return;
+    event.preventDefault();
+    projectLinks.find(link => link.hash === event.currentTarget.hash)?.click();
+  });
 
   // Header and navigation link clicks
   for (const link of document.querySelectorAll('.site-header a[href^="#"], .hero-work-link, .brand-group a[href^="#"]')) {

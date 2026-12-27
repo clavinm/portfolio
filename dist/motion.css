@@ -610,7 +610,7 @@ html.is-transitioning * {
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
 }
 
-.gallery-viewport[data-surface="true"] .project-button > .project-art {
+.gallery-viewport[data-surface="true"] .project[data-textured] .project-button > .project-art {
   opacity: 0;
 }
 
@@ -863,37 +863,22 @@ html[data-screen="about"] .about-sweep-panel {
   font-weight: 550;
 }
 
-.about-pillars {
+.about-feature {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 44%) 1fr;
+  align-items: center;
+  gap: 1.6rem;
   margin-block: 2rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 2rem;
 }
-
-.pillar {
-  padding: 1.2rem;
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid var(--line);
-  border-radius: .4rem;
-}
-
-.pillar-num {
-  display: block;
-  font: 700 0.88rem var(--font-technical);
-  color: var(--plum);
-  margin-bottom: .35rem;
-}
-
-.pillar strong {
-  display: block;
-  font-size: 1.1rem;
-  margin-bottom: .35rem;
-}
-
-.pillar p {
-  font-size: .92rem;
-  color: var(--muted);
-  line-height: 1.45;
+.about-feature img { width: 100%; display: block; border-radius: .35rem; }
+.about-feature strong { display: block; color: var(--ink); font-size: 1.45rem; letter-spacing: -.045em; }
+.about-feature > span { font-size: 1rem; color: var(--muted); line-height: 1.5; }
+.feature-link { display: block; color: var(--plum); margin-top: .75rem; font-weight: 600; }
+.about-feature:hover .feature-link { text-decoration: underline; text-underline-offset: .2em; }
+@media (max-width: 1100px) {
+  .about-feature { grid-template-columns: 1fr; gap: 1rem; }
 }
 
 .section-subhead {
@@ -916,7 +901,7 @@ html[data-screen="about"] .about-sweep-panel {
   padding: .35rem .75rem;
   font-size: .9rem;
   font-weight: 600;
-  background: rgba(255, 255, 255, 0.45);
+  background: rgb(255 255 255 / .15);
 }
 
 .experience {
@@ -1423,8 +1408,11 @@ html[data-screen="case"] .case-side-panel {
   /* about-film removed */
   html[data-screen="about"] .about-portrait-stage { transform: none; }
   .about-stats-grid { grid-template-columns: 1fr; }
-  .about-pillars { grid-template-columns: 1fr; }
   .composer-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .timeline li { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

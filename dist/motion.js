@@ -67,6 +67,7 @@ function createGalleryMotion({ list, projects, controls }) {
     const capSub = selected.querySelector(".project-caption small")?.textContent || "";
     const opacity = Number(getComputedStyle(caption).opacity);
     const swap = () => {
+      caption.href = selected.querySelector(".project-button").hash;
       captionTitle.textContent = capTitle;
       captionType.textContent = capSub;
     };
@@ -149,7 +150,7 @@ function createGalleryMotion({ list, projects, controls }) {
   function foldGrid() {
     const area = list.getBoundingClientRect();
     if (area.bottom < 0 || area.top > window.innerHeight) return;
-    const top = document.querySelector(".site-header")?.offsetHeight || 60;
+    const top = area.top;
     const foldDepth = 140;
 
     for (const item of items) {
@@ -230,6 +231,7 @@ function createGalleryMotion({ list, projects, controls }) {
     items = projects.filter((project) => !project.hidden);
 
     const enhanced = strip && items.length > 0 && !reduceMotion.matches;
+    list.toggleAttribute("data-single", items.length === 1);
     controls.hidden = !strip || items.length < 2;
     list.dataset.animated = String(enhanced);
     list.dataset.folding = String(!strip && !reduceMotion.matches);
@@ -241,10 +243,14 @@ function createGalleryMotion({ list, projects, controls }) {
       : "Scroll or drag to browse";
     indexLabel.hidden = !enhanced || items.length < 2;
 
-    if (reset) list.scrollTo({ left: 0, behavior: "instant" });
+    if (reset) list.scrollTo({ left: 0, top: 0, behavior: "instant" });
     if (enhanced && surface === undefined) {
       surface = typeof projectTextureImages === "undefined" ? null : createProjectSurface(canvas, (ready) => {
         surfaceReady = ready;
+        // A cached texture bundle may predate a newly added project.
+        for (const project of projects) {
+          project.toggleAttribute("data-textured", ready && surface.hasTexture(project.id));
+        }
         showSurface();
         requestFrame();
       });
@@ -261,6 +267,7 @@ function createGalleryMotion({ list, projects, controls }) {
       pull = 0;
       drawStrip();
     } else {
+      previous.disabled = next.disabled = false;
       if (previewed) delete previewed.dataset.preview;
       previewed = undefined;
     }
@@ -276,7 +283,7 @@ function createGalleryMotion({ list, projects, controls }) {
       return;
     }
     const width = items[0].getBoundingClientRect().width;
-    list.scrollBy({ left: delta * width, behavior: "smooth" });
+    list.scrollBy({ left: delta * width, behavior: reduceMotion.matches ? "instant" : "smooth" });
   });
 
   list.addEventListener("keydown", (event) => {

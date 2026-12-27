@@ -13,9 +13,10 @@
 
     statCards.forEach((card) => {
       const odo = card.querySelector(".odometer");
-      const targetVal = parseInt(odo.dataset.target, 10) || 0;
+      const target = Number(odo.dataset.target);
+      const decimals = odo.dataset.target.split(".")[1]?.length || 0;
       const suffix = odo.dataset.suffix || "";
-      targets.push({ el: odo.querySelector(".odometer-val") || odo, target: targetVal, suffix });
+      targets.push({ el: odo.querySelector(".odometer-val") || odo, target, decimals, suffix });
     });
 
     function step(now) {
@@ -23,8 +24,8 @@
       // Power3.out quartic easing
       const ease = 1 - (1 - progress) ** 4;
 
-      targets.forEach(({ el, target, suffix }) => {
-        const current = Math.round(target * ease);
+      targets.forEach(({ el, target, decimals, suffix }) => {
+        const current = (target * ease).toFixed(decimals);
         el.textContent = `${current}${suffix}`;
       });
 

@@ -38,7 +38,9 @@ function createProjectSurface(canvas, onStatus) {
     }
     void main() {
       float radial = abs(screenPoint.x) * 2. / uViewport.x;
-      float edge = pow(clamp((radial - .7) / .3, 0., 1.), 3.);
+      // Keep the lens outside the playing video, even on narrow phones.
+      float flatRadius = clamp(uSize.x / uViewport.x + .01, .7, .97);
+      float edge = pow(clamp((radial - flatRadius) / (1. - flatRadius), 0., 1.), 3.);
       float flare = 1. + .65 * edge;
       float fringe = .029 * edge;
       float bias = edge * (3.1 + 1.8 * abs(uSpeed));
@@ -62,6 +64,14 @@ function createProjectSurface(canvas, onStatus) {
   let ready = false;
   let pixelRatio;
 
+  // Texture decoding can succeed even when the GPU rejects the program.
+  renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+    ready = false;
+    onStatus(false);
+    console.error("Gallery shader failed", gl.getProgramInfoLog(program),
+      gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment));
+  };
+
   async function loadTexture([id, source]) {
     const texture = await loader.loadAsync(source);
     texture.flipY = false;
@@ -79,21 +89,22 @@ function createProjectSurface(canvas, onStatus) {
     scene.add(mesh);
   }
 
-  Promise.all(Object.entries(projectTextureImages).map(loadTexture)).then(() => {
-    ready = !renderer.getContext().isContextLost();
+  Promise.allSettled(Object.entries(projectTextureImages).map(loadTexture)).then(() => {
+    ready = meshes.size > 0 && !renderer.getContext().isContextLost();
     onStatus(ready);
-  }, () => onStatus(false));
+  });
 
   canvas.addEventListener("webglcontextlost", () => {
     ready = false;
     onStatus(false);
   });
   canvas.addEventListener("webglcontextrestored", () => {
-    ready = meshes.size === Object.keys(projectTextureImages).length;
+    ready = meshes.size > 0;
     onStatus(ready);
   });
 
   return {
+    hasTexture: id => meshes.has(id),
     draw(panels, width, height, cardWidth, cardHeight, movement) {
       if (!ready || !width || !height) return;
       const scale = Math.min(window.devicePixelRatio || 1, 2);

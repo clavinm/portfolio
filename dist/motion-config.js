@@ -55,9 +55,9 @@ const portfolioMotion = Object.freeze({
     // forward run and the same compressed frames in reverse after f216.
     homeShot: Object.freeze({ end: 348-132, push: 192-132, close: 288-132,
       panel: 312-132, panelEnd: 348-132,
-      // Horizontal eye midpoint in the delivered 1920px film, as a percentage.
-      // Frame zero also shares the Home still's 60% narrow-screen alignment.
-      eyeCenter: [[0,60],[24,59.03],[48,58.6],[60,58.94],[72,58.53],[84,58.61],[96,57.79],
+      // Mobile crop follows the eyes as the camera moves in.
+      // Start at --seated-x to keep both shoes in the frame.
+      eyeCenter: [[0,62.5],[24,60.85],[48,59.1],[60,58.94],[72,58.53],[84,58.61],[96,57.79],
         [120,54.39],[144,52.5],[156,51.97],[180,50.8],[204,50.05],[216,50]] }),
     aboutFilm: Object.freeze({
       // CFR60 test.mov: work exit f2568–2584, paper starts f2696.
@@ -122,7 +122,7 @@ const portfolioMotion = Object.freeze({
     previewVelocity: .2, previewOffset: .04, dragThresholdPx: 5, captionInMs: 800, captionOutMs: 300, wheelThreshold: 60, slow: 1,
     wide: Object.freeze({ width: 51.3, height: 31.8, pitch: 54.9, focusWidth: 53, focusHeight: 33.5 }),
     narrow: Object.freeze({ width: 30, height: 18.6, pitch: 32.4, focusWidth: 31, focusHeight: 19.6 }) }),
-  grid: Object.freeze({ followRate: 7, entryMs: 450, entryStaggerMs: 130, shade: .55 }),
+  grid: Object.freeze({ followRate: 7, entryMs: 325, entryStaggerMs: 55, shade: .55 }),
   case: Object.freeze({ timelineSpeed: 1.2, panelMs: 1100, morphMs: 1300 }),
   about: Object.freeze({ sweepMs: 1400, counterMs: 2200 }),
   contact: Object.freeze({ revealMs: 1300 }),

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Clavin Moras is a software developer working across mobile apps, web applications, and AI tools.">
+  <meta name="description" content="Clavin Moras is a mobile and web application developer with 2.5+ years of experience. He leads the mobile team at Parrophins and manages releases for 60+ apps.">
   <meta name="theme-color" content="#10181e">
-  <title>Clavin Moras | Software Developer</title>
+  <title>Clavin Moras | Mobile &amp; Web Application Developer (Team Lead)</title>
   <link rel="icon" type="image/webp" href="./assets/clavin-750.webp">
   <script>
     // Paint the held face immediately on an About refresh.
@@ -18,18 +18,18 @@
     }
   </script>
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./motion.css">
+  <link rel="stylesheet" href="./motion.css?v=budget-ai-2">
   <link rel="stylesheet" href="./walkthrough.css?v=contact-1">
-  <script src="./motion-config.js" defer></script>
-  <script src="./assets/project-textures.js" defer></script>
+  <script src="./motion-config.js?v=budget-ai-2" defer></script>
+  <script src="./assets/project-textures.js?v=budget-ai-2" defer></script>
   <script src="./assets/three-r186.js" defer></script>
-  <script src="./project-surface.js" defer></script>
+  <script src="./project-surface.js?v=budget-ai-2" defer></script>
   <script src="./home-shot.js" defer></script>
   <script src="./body-motion.js" defer></script>
-  <script src="./motion.js" defer></script>
+  <script src="./motion.js?v=budget-ai-2" defer></script>
   <script src="./assets/contact-relief.js" defer></script>
   <script src="./contact-eyes.js" defer></script>
-  <script src="./portfolio.js" defer></script>
+  <script src="./portfolio.js?v=budget-ai-2" defer></script>
   <script src="./assets/intro-relief.js" defer></script>
   <script src="./intro.js" defer></script>
   <script src="./sections.js" defer></script>
@@ -60,9 +60,9 @@
         <a class="wordmark" href="#top" aria-label="Clavin Moras, home"><span class="brand-text">Clavin Moras</span></a>
       </div>
       <nav aria-label="Main navigation">
-        <a href="#work" data-go="portfolio">Portfolio,</a>
-        <a href="#about" data-go="about">About,</a>
-        <a href="#contact" data-go="contacts">Contacts</a>
+        <a href="#work" data-go="portfolio">Portfolio</a>
+        <a href="#about" data-go="about">About</a>
+        <a href="#contact" data-go="contacts">Contact</a>
       </nav>
     </div>
   </header>
@@ -134,7 +134,7 @@
             </button>
           </div>
         </div>
-        <p id="project-count" class="visually-hidden" role="status">7 projects</p>
+        <p id="project-count" class="visually-hidden" role="status">8 projects</p>
 
         <!-- Widescreen curved bezel gallery viewport -->
         <div class="gallery-viewport">
@@ -147,15 +147,17 @@
               <template class="project-details">
                 <p class="dialog-category">Mobile Application Team Lead</p>
                 <h2 id="project-title">SchoolPhins &amp; CollegePhins</h2>
-                <p>As Mobile Application Team Lead at ParroPhins, I plan the team’s work, review code and coordinate Android and iOS releases. Across SchoolPhins and CollegePhins, that work covers more than 60 institution-branded apps.</p>
+                <p>I lead the mobile team at Parrophins, where I plan tasks, review code and coordinate App Store and Google Play releases for 60+ SchoolPhins and CollegePhins apps.</p>
                 <h3>SchoolPhins and CollegePhins</h3>
-                <p>SchoolPhins connects school families and staff with attendance, fees and academic records. CollegePhins serves colleges and universities. I built shared Flutter modules for OTP sign-in, leave requests, embedded web portals and light and dark themes so each institution can offer its own branded app.</p>
+                <p>SchoolPhins connects school families and staff with attendance, fees and academic records. CollegePhins serves colleges and universities. I built a modular Flutter app with BLoC and deployed it across 60+ educational institutions. It supports OTP sign-in, leave requests, embedded web pages through WebView, and light and dark themes. I used Firebase for authentication and push notifications.</p>
                 <h3>Institutional fee payments</h3>
-                <p>I integrated Easebuzz, Razorpay and PhonePe. The payment flow starts in the app, verifies the outcome with the gateway, handles webhook updates and issues receipts or refunds.</p>
+                <p>I integrated Razorpay, Easebuzz and PhonePe for tuition and other fees. I implemented payment verification, webhooks, receipts and refunds. Idempotency checks prevent duplicate payments when a user retries a transaction.</p>
+                <h3>Bus registration</h3>
+                <p>I added a lock that limits bus registration to selected users.</p>
                 <h3>ParroBees</h3>
                 <p>ParroBees serves hostel residents and staff. It brings room allocation, leave management, mess billing and biometric access into one residential management system.</p>
-                <ul class="tags" aria-label="Technologies"><li>Flutter</li><li>BLoC</li><li>Android</li><li>iOS</li><li>CodeIgniter</li></ul>
-                <p class="project-links"><a href="https://parrophins.com/#products" target="_blank" rel="noopener noreferrer">ParroPhins products ↗</a></p>
+                <ul class="tags" aria-label="Technologies"><li>Flutter</li><li>BLoC</li><li>Firebase</li><li>WebView</li><li>Android</li><li>iOS</li><li>CodeIgniter</li></ul>
+                <p class="project-links"><a href="https://parrophins.com/#products" target="_blank" rel="noopener noreferrer">Parrophins products ↗</a></p>
               </template>
               <template class="project-media">
                 <img src="./assets/projects/collegephins-apps.webp" alt="CollegePhins student and staff applications from the official product showcase." decoding="async">
@@ -215,6 +217,32 @@
               </template>
             </li>
 
+            <li class="project" data-category="ai" id="budget-ai" data-film="./assets/projects/budget-ai-preview.mp4">
+              <a class="project-button" href="#project/budget-ai" aria-haspopup="dialog" aria-label="Open BudgetAI project details">
+                <div class="project-art" data-description="BudgetAI with the phinsIq assistant comparing spending and fund releases on mobile." aria-hidden="true"><img src="./assets/projects/budget-ai-cover.webp" alt="" decoding="async"></div>
+                <span class="project-caption"><span><strong>BudgetAI</strong><small>AI budget assistant</small></span><span class="project-open" aria-hidden="true">+</span></span>
+              </a>
+              <template class="project-details">
+                <p class="dialog-category">AI budget assistant</p>
+                <h2 id="project-title">BudgetAI</h2>
+                <p>“How much funding has been released?” I built BudgetAI so finance teams can ask questions like this directly in their budget dashboard. The chat panel, phinsIq, shows the answer alongside a chart or a table.</p>
+                <h3>From a question to a figure</h3>
+                <p>I built the service in Python with FastAPI and LangGraph. It reads approved records through Node.js APIs and MongoDB. Python calculates the totals before the language model explains them. If a question is ambiguous, the assistant asks for clarification.</p>
+                <h3>Finding the right records</h3>
+                <p>I combined ChromaDB vector search with BM25 keyword ranking so people can use an exact budget heading or describe it in their own words. The service checks access before looking in Redis and keeps cached answers separate for each user.</p>
+                <h3>Inside the dashboard</h3>
+                <p>I built the React and TypeScript interface for monthly and annual planning. Replies stream into the chat over server-sent events. Users can stop a reply, ask a follow-up or return to a saved conversation.</p>
+                <ul class="tags" aria-label="Technologies"><li>Python</li><li>FastAPI</li><li>LangGraph</li><li>LangChain</li><li>ChromaDB</li><li>BM25</li><li>Redis</li><li>MongoDB</li><li>Node.js</li><li>React</li><li>TypeScript</li><li>TanStack Query</li><li>Tailwind CSS</li></ul>
+                <p class="photo-credit">Screenshots show the dashboard and chat interface with sample data.</p>
+              </template>
+              <template class="project-media">
+                <img src="./assets/projects/budget-ai-overview.webp" alt="Annual spending by category with a phinsIq comparison of budgeted and actual amounts." decoding="async">
+                <img src="./assets/projects/budget-ai-mobile-pair.webp" alt="Mobile chat showing suggested questions, a list of pending approvals and a spending comparison." decoding="async">
+                <img src="./assets/projects/budget-ai-funds.webp" alt="Dark mode dashboard showing a fund release chart with 72% released and 28% pending." decoding="async">
+                <img src="./assets/projects/budget-ai-approval.webp" alt="An approval query answered with three sample requests, their amounts and review stages." decoding="async">
+              </template>
+            </li>
+
             <li class="project" data-category="app web" id="appointment-system" data-film="./assets/projects/appointment-system-preview.mp4">
               <a class="project-button" href="#project/appointment-system" aria-haspopup="dialog" aria-label="Open Appointment Management project details">
                 <div class="project-art" data-description="Appointment scheduling with test consultation slots" aria-hidden="true"><img src="./assets/projects/appointment-overview.webp" alt="" decoding="async"></div>
@@ -223,12 +251,12 @@
               <template class="project-details">
                 <p class="dialog-category">Clinical scheduling</p>
                 <h2 id="project-title">Appointment Management</h2>
-                <p>An installable progressive web app for clinic appointments, built with React and a Node.js API. Open the public demo in a browser and choose Install Now. Open it as an installed app to choose User Login or Receptionist Login. Patients can create an account or sign in, while reception staff enter their access key.</p>
+                <p>During my internship at Exelon Circuits, I built an appointment management app with React.js, TypeScript and a Node.js API. I added offline access and made it installable as a progressive web app. In the demo, choose Install Now, then open the installed app to sign in as a user or receptionist.</p>
                 <h3>A visit from start to finish</h3>
-                <p>Doctors publish consultation slots by date. Receptionists register a patient, look up the doctor’s available times and create an appointment. They can also cancel a booking. Doctors see their schedule, while patients have a separate view of their booked visits.</p>
+                <p>Doctors choose available time slots, create, edit or delete appointments, and add notes for each patient. Receptionists register a patient, look up the doctor’s available times and create an appointment. They can also cancel a booking. Doctors see their schedule, while patients have a separate view of their booked visits.</p>
                 <h3>Staff access</h3>
-                <p>Administrators add doctors and receptionists, verify staff accounts and manage their details. The React interface presents each role with its own screens, backed by an Express API and MongoDB.</p>
-                <ul class="tags" aria-label="Technologies"><li>React</li><li>TypeScript</li><li>TanStack Query</li><li>Vite</li><li>Node.js</li><li>Express</li><li>MongoDB</li><li>Mongoose</li><li>PWA</li></ul>
+                <p>Administrators add doctors and receptionists, verify staff accounts and manage their details. I used TanStack Router for navigation and TanStack Virtual to render long lists efficiently. An Express API stores records in MongoDB.</p>
+                <ul class="tags" aria-label="Technologies"><li>React.js</li><li>TypeScript</li><li>TanStack Router</li><li>TanStack Virtual</li><li>TanStack Query</li><li>Vite</li><li>Node.js</li><li>Express</li><li>MongoDB</li><li>Mongoose</li><li>PWA</li></ul>
                 <p class="project-links"><a href="https://appointment-mu.vercel.app/" target="_blank" rel="noopener noreferrer">Open live demo <span aria-hidden="true">↗</span></a> <a href="https://github.com/clavinm/Appoitment-System" target="_blank" rel="noopener noreferrer">View repository <span aria-hidden="true">↗</span></a></p>
               </template>
               <template class="project-media">
@@ -250,7 +278,7 @@
               <template class="project-details">
                 <p class="dialog-category">College management</p>
                 <h2 id="project-title">Campus360</h2>
-                <p>During my November–December 2023 internship at St Joseph Engineering College, Mangaluru, I contributed to Campus360, a React and Node.js application for faculty and students. My work focused on the attendance and internal marks modules. The frontend uses TanStack Query v4 to fetch and cache server data. An Express API on Node.js stores college records in MongoDB through Mongoose.</p>
+                <p>During my November–December 2023 internship at St. Joseph Engineering College, Mangalore, I contributed to Campus360, a React and Node.js application for faculty and students. My work focused on the attendance and internal marks modules. The frontend uses TanStack Query v4 to fetch and cache server data. An Express API on Node.js stores college records in MongoDB through Mongoose.</p>
                 <h3>Marking attendance</h3>
                 <p>A faculty member can mark the whole class present, then record individual absences. The same screen shows classes conducted, present and absent counts, and the attendance percentage for each student. I also implemented a PDF attendance report that groups records by student and places present or absent marks under each class date.</p>
                 <h3>Coordinating a department</h3>
@@ -296,7 +324,7 @@
               <template class="project-details">
                 <p class="dialog-category">Event registration</p>
                 <h2 id="project-title">Joshiana 12.0</h2>
-                <p>I helped design and develop the registration website for Joshiana 12.0, the national-level IT fest at St Joseph Engineering College in Mangaluru. I worked on the project in August and September 2023.</p>
+                <p>I helped design and develop the registration website for Joshiana 12.0, the national-level IT fest at St. Joseph Engineering College in Mangalore. I worked on the project in August and September 2023.</p>
                 <h3>Participant registration</h3>
                 <p>The portal brought event registration and payment together for participating teams. A separate admin dashboard gave the organising team a place to manage registrations during the fest.</p>
                 <h3>The event</h3>
@@ -311,7 +339,7 @@
 
 
           </ul>
-          <p class="gallery-empty" hidden>AI projects coming soon.</p>
+          <p class="gallery-empty" hidden>No projects match this filter.</p>
           <canvas class="gallery-surface" aria-hidden="true" hidden></canvas>
           <span class="gallery-focus" aria-hidden="true">
             <span class="crosshair tl" aria-hidden="true"></span>
@@ -322,12 +350,12 @@
         </div>
 
         <div class="gallery-footer shell">
-          <div class="gallery-caption" aria-live="polite"><strong>SchoolPhins &amp; CollegePhins</strong><span>Mobile Application Team Lead</span></div>
+          <a class="gallery-caption" href="#project/parrophins-mobile" aria-haspopup="dialog" aria-live="polite"><strong>SchoolPhins &amp; CollegePhins</strong><span>Mobile Application Team Lead</span></a>
           <p class="gallery-hint visually-hidden"></p>
-          <div class="gallery-nav visually-hidden" role="group" aria-label="Browse project strip">
-            <button type="button" data-step="-1" aria-label="Previous project"><span aria-hidden="true">‹</span></button>
-            <span class="gallery-index" aria-hidden="true">1 / 7</span>
-            <button type="button" data-step="1" aria-label="Next project"><span aria-hidden="true">›</span></button>
+          <div class="gallery-nav" role="group" aria-label="Browse project strip">
+            <button type="button" data-step="-1" aria-label="Previous project"><span aria-hidden="true">←</span></button>
+            <span class="gallery-index" aria-hidden="true">1 / 8</span>
+            <button type="button" data-step="1" aria-label="Next project"><span aria-hidden="true">→</span></button>
           </div>
         </div>
       </div>
@@ -343,69 +371,91 @@
           <div class="about-copy">
             <div class="about-intro">
               <h2 id="about-title">About me</h2>
-              <p class="about-lead">I’m the Mobile Application Team Lead at ParroPhins. I build mobile and web apps and lead the team from code review through app-store release.</p>
-              <p class="about-body">At Parrophins, I’ve worked on student and staff apps covering sign-in, leave requests, and fee payments. I also built BudgetAI’s Python assistant for budget planning and conversation.</p>
-            
-              <p class="project-links"><a href="https://github.com/clavinm" target="_blank" rel="noopener noreferrer">GitHub @clavinm <span aria-hidden="true">↗</span></a></p>
+              <p class="about-lead">I lead the mobile team at Parrophins. I have 2.5+ years of experience building mobile and web applications with Flutter and React.js.</p>
+              <p class="about-body">I manage releases for 60+ Android and iOS apps. I also built the Budget Management System frontend and BudgetAI, an assistant that answers questions about approvals, fund releases and spending.</p>
 
-              <!-- Three rolling odometer metrics matching reference -->
+              <p class="project-links">
+                <a href="https://github.com/clavinm" target="_blank" rel="noopener noreferrer">GitHub @clavinm <span aria-hidden="true">↗</span></a>
+                <a href="https://www.linkedin.com/in/clavin28" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
+              </p>
+
               <div class="about-stats-grid">
+                <div class="stat-card" data-odometer-box>
+                  <div class="stat-number">
+                    <div class="odometer" data-target="2.5" data-suffix="+">
+                      <span class="odometer-val">2.5+</span>
+                    </div>
+                  </div>
+                  <p class="stat-label">years of experience</p>
+                </div>
                 <div class="stat-card" data-odometer-box>
                   <div class="stat-number">
                     <div class="odometer" data-target="60" data-suffix="+">
                       <span class="odometer-val">60+</span>
                     </div>
                   </div>
-                  <p class="stat-label">institutions use apps I’ve worked on</p>
+                  <p class="stat-label">Android and iOS apps</p>
                 </div>
                 <div class="stat-card" data-odometer-box>
                   <div class="stat-number">
-                    <div class="odometer" data-target="2" data-suffix="">
-                      <span class="odometer-val">2</span>
+                    <div class="odometer" data-target="3">
+                      <span class="odometer-val">3</span>
                     </div>
                   </div>
-                  <p class="stat-label">roles in one person: UI/UX &amp; Engineering</p>
-                </div>
-                <div class="stat-card" data-odometer-box>
-                  <div class="stat-number">
-                    <div class="odometer" data-target="5" data-suffix="+">
-                      <span class="odometer-val">5+</span>
-                    </div>
-                  </div>
-                  <p class="stat-label">years building applications &amp; tools</p>
+                  <p class="stat-label">payment gateways integrated</p>
                 </div>
               </div>
 
-              <div class="about-pillars">
-                <div class="pillar">
-                  <span class="pillar-num">01</span>
-                  <strong>Interface Design &amp; Web</strong>
-                  <p>Clean typography, responsive interaction, and fluid motion design.</p>
-                </div>
-                <div class="pillar">
-                  <span class="pillar-num">02</span>
-                  <strong>Generative AI &amp; Mobile</strong>
-                  <p>Cross-platform Flutter architectures and agentic Python pipelines.</p>
-                </div>
-              </div>
+              <a class="about-feature" href="#project/budget-ai" aria-haspopup="dialog">
+                <img src="./assets/projects/budget-ai-cover.webp" loading="lazy" alt="">
+                <span>
+                  <strong>BudgetAI</strong>
+                  <span>I built a React dashboard for monthly and annual budgets. Its assistant checks access to each record, calculates totals in Python and streams the results into the dashboard.</span>
+                  <span class="feature-link">View project <span aria-hidden="true">↗</span></span>
+                </span>
+              </a>
 
               <h3 class="section-subhead">Core Technologies</h3>
               <ul class="tags" aria-label="Core technologies">
-                <li>Flutter</li><li>React</li><li>TypeScript</li><li>Node.js</li><li>PHP</li><li>Python</li><li>FastAPI</li><li>LangGraph</li><li>Three.js</li><li>WebGL</li>
+                <li>Flutter</li><li>BLoC</li><li>Firebase</li><li>WebView</li>
+                <li>React.js</li><li>TypeScript</li><li>Tailwind CSS</li><li>TanStack Query</li><li>TanStack Router</li><li>TanStack Virtual</li>
+                <li>PHP</li><li>CodeIgniter</li><li>Node.js</li><li>Python</li><li>FastAPI</li>
+                <li>MongoDB</li><li>Redis</li><li>ChromaDB</li><li>LangGraph</li><li>LangChain</li><li>RAG</li><li>Git</li>
               </ul>
             </div>
 
             <div class="experience">
               <h3>Experience</h3>
               <ul class="timeline">
-                <li><span class="dates">Aug 2024 – Present</span><div><h4>Mobile &amp; Web Application Developer, Team Lead</h4><p>Parrophins Private Limited</p><p>Led code reviews and app releases. Built Flutter features, payment integrations, and a budgeting assistant with retrieval and streaming.</p></div></li>
-                <li><span class="dates">May – Jul 2024</span><div><h4>Software Development Intern</h4><p>Exelon Circuits Pvt. Ltd.</p><p>Developed an appointment management web app with time-slot scheduling and offline support.</p></div></li>
-                <li><span class="dates">Nov – Dec 2023</span><div><h4>Web Development Intern</h4><p>St. Joseph Engineering College</p><p>Worked on attendance and internal marks modules with React, Node.js, and MongoDB.</p></div></li>
+                <li>
+                  <span class="dates">Aug 2024 – Present</span>
+                  <div>
+                    <h4>Mobile &amp; Web Application Developer (Team Lead)</h4>
+                    <p>Parrophins Private Limited, Mangalore</p>
+                    <p>I plan the mobile team’s work, review code and manage React.js projects. I built a modular Flutter app for 60+ educational institutions and integrated Razorpay, Easebuzz and PhonePe for fee payments.</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="dates">May – Jul 2024</span>
+                  <div>
+                    <h4>Software Development Intern</h4>
+                    <p>Exelon Circuits Pvt. Ltd., Mangalore</p>
+                    <p>I built an installable web app that lets doctors manage time slots, appointments and patient notes. I added offline access and used TanStack Virtual to keep long lists responsive.</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="dates">Nov – Dec 2023</span>
+                  <div>
+                    <h4>Web Development Intern</h4>
+                    <p>St. Joseph Engineering College, Mangalore</p>
+                    <p>I built React.js interfaces for attendance and internal marks and supported the Node.js services that stored academic records in MongoDB.</p>
+                  </div>
+                </li>
               </ul>
               <h3>Education</h3>
               <ul class="timeline">
-                <li><span class="dates">2022 – 2024</span><div><h4>Master of Computer Applications</h4><p>St. Joseph Engineering College</p></div></li>
-                <li><span class="dates">2019 – 2022</span><div><h4>Bachelor of Computer Applications</h4><p>St. Aloysius College</p></div></li>
+                <li><span class="dates">2022 – 2024</span><div><h4>Master of Computer Applications (MCA)</h4><p>St. Joseph Engineering College, Mangalore</p><p>CGPA 9.06</p></div></li>
+                <li><span class="dates">2019 – 2022</span><div><h4>Bachelor of Computer Applications (BCA)</h4><p>St. Aloysius College, Mangalore</p><p>CGPA 8.24</p></div></li>
               </ul>
             </div>
           </div>
@@ -485,16 +535,16 @@
         <!-- Left 60% scrollable media container -->
         <div class="case-media-stage" id="case-media-stage">
           <div class="case-media-content" id="dialog-preview"></div>
-          <div class="case-scroll-cue" aria-hidden="true"><span>Scroll to view details</span></div>
+          <div class="case-scroll-cue" aria-hidden="true"><span>Open any screenshot for a closer look</span></div>
         </div>
 
         <!-- Right 40% sliding details panel -->
         <aside class="case-side-panel" id="case-side-panel">
           <div class="panel-header">
             <button type="button" class="btn-case-back" id="close-project" aria-label="Back to projects">
-              <span class="back-arrow" aria-hidden="true">‹</span> All projects
+              <span class="back-arrow" aria-hidden="true">←</span> Back to gallery
             </button>
-            <span class="case-index-tag" id="case-index-tag">01 / 07</span>
+            <span class="case-index-tag" id="case-index-tag">01 / 08</span>
           </div>
 
           <div class="panel-body" id="dialog-content"></div>
@@ -503,7 +553,7 @@
             <a class="dialog-next-btn" id="next-project" href="#work">
               <span class="next-label">Next project</span>
               <strong class="next-title"></strong>
-              <span class="next-arrow" aria-hidden="true">›</span>
+              <span class="next-arrow" aria-hidden="true">→</span>
             </a>
           </div>
         </aside>
